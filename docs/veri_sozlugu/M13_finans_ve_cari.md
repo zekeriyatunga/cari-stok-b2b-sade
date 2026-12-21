@@ -1,6 +1,6 @@
 # M13 Finans ve cari  (M13)
 
-**Sahibi:** Emin · **Tablo numaraları:** 84–94 · **Adet:** 11
+**Sahibi:** Emin · **Tablo numaraları:** 84, 85, 86, 87, 88, 90, 92, 93 · **Adet:** 8
 
 Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ` benzersiz, `NOT NULL` boş olamaz, `CHECK(...)` koşul, `DEFAULT` varsayılan değer. İtalik satırlar tablo düzeyi kısıtlardır (ör. `UQ(a, b)`, bileşik FK, kısmi unique index).
 
@@ -24,10 +24,11 @@ Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ
 - `para_birimi_id` SMALLINT FK→Para_Birimleri NOT NULL
 - `iban` VARCHAR(34) NOT NULL UQ CHECK(~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$')
 - `hesap_tipi` VARCHAR(8) NOT NULL CHECK IN('VADESIZ','VADELI','DBS','POS')
+- *Tablo kısıtı:* UQ(banka_hesap_id, isletme_id)  -- bileşik FK hedefi (Odemeler)
 
 ## 86 · Kasalar
 
-*Amaç:* Şube nakit kasaları; bakiye görünümle hesaplanır, eksiye düşmesi tetikleyiciyle engellenir.
+*Amaç:* Şube nakit kasaları; işletmesi şube üzerinden bulunur. Ödemede kullanılan kasanın ödeme tarafına ait olduğunu trg_odeme_kontrol denetler.
 
 - `kasa_id` SERIAL PK
 - `sube_id` INT FK→Isletme_Subeleri NOT NULL
@@ -38,7 +39,7 @@ Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ
 
 ## 87 · Cek_Senetler
 
-*Amaç:* Çek ve senet kartı. Kimin elinde olduğu ve durumu hareketlerden hesaplanır (tekrarlanan ciro zinciri ayrı tabloda).
+*Amaç:* Çek ve senet kartı. Evrakı elinde tutan alacaklı işletme ve evrakın durumu kartta tutulur (ciro zinciri izlenmez).
 
 - `cek_senet_id` SERIAL PK
 - `evrak_tipi` VARCHAR(5) NOT NULL CHECK IN('CEK','SENET')
@@ -46,16 +47,19 @@ Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ
 - `seri_no` VARCHAR(40) NOT NULL
 - `banka_id` SMALLINT FK→Bankalar
 - `kesideci_isletme_id` INT FK→Isletmeler NOT NULL
+- `alacakli_isletme_id` INT FK→Isletmeler NOT NULL
 - `para_birimi_id` SMALLINT FK→Para_Birimleri NOT NULL
 - `tutar` NUMERIC(15,2) NOT NULL CHECK(>0)
 - `duzenleme_tarihi` DATE NOT NULL
 - `vade_tarihi` DATE NOT NULL
+- `durum` VARCHAR(12) NOT NULL DEFAULT 'PORTFOYDE' CHECK IN('PORTFOYDE','TAHSILDE','ODENDI','KARSILIKSIZ','IADE')
 - *Tablo kısıtı:* CHECK(vade_tarihi >= duzenleme_tarihi)
 - *Tablo kısıtı:* CHECK(evrak_tipi <> 'CEK' OR banka_id IS NOT NULL)
+- *Tablo kısıtı:* CHECK(alacakli_isletme_id <> kesideci_isletme_id)
 
 ## 88 · Odemeler
 
-*Amaç:* İki firma arasındaki tahsilat/ödeme belgesi. Para hangi kasa veya bankadan çıktı/girdi bilgisi Hesap_Hareketleri'ndedir.
+*Amaç:* İki firma arasındaki tahsilat/ödeme belgesi. Paranın çıktığı ve girdiği kasa/banka hesabı ile çek/senetli ödemenin evrakı bu satırda tutulur; yöntem, kasa sahibi ve para birimi uyumunu trg_odeme_kontrol denetler.
 
 - `odeme_id` SERIAL PK
 - `odeme_no` VARCHAR(30) NOT NULL UQ
@@ -67,22 +71,17 @@ Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ
 - `tutar` NUMERIC(15,2) NOT NULL CHECK(>0)
 - `odeme_tarihi` DATE NOT NULL
 - `dekont_no` VARCHAR(50)
+- `cek_senet_id` INT FK→Cek_Senetler UQ
+- `odeyen_kasa_id` INT FK→Kasalar
+- `odeyen_banka_hesap_id` INT
+- `alan_kasa_id` INT FK→Kasalar
+- `alan_banka_hesap_id` INT
 - `durum` VARCHAR(10) NOT NULL DEFAULT 'ONAYLANDI' CHECK IN('ONAYLANDI','IPTAL')
 - *Tablo kısıtı:* CHECK(odeyen_isletme_id <> alan_isletme_id)
-
-## 89 · Cek_Senet_Hareketleri
-
-*Amaç:* Çek/senedin el değiştirme zinciri (alındı, ciro, tahsile verildi, tahsil, karşılıksız). Alma ve ciro bir ödeme belgesine bağlanır.
-
-- `hareket_id` SERIAL PK
-- `cek_senet_id` INT FK→Cek_Senetler NOT NULL
-- `islem_tipi` VARCHAR(12) NOT NULL CHECK IN('ALINDI','CIRO','TAHSILE','TAHSIL','KARSILIKSIZ','IADE')
-- `devreden_isletme_id` INT FK→Isletmeler
-- `devralan_isletme_id` INT FK→Isletmeler
-- `odeme_id` INT FK→Odemeler
-- `banka_hesap_id` INT FK→Banka_Hesaplari
-- `islem_tarihi` DATE NOT NULL
-- *Tablo kısıtı:* CHECK(islem_tipi NOT IN ('ALINDI','CIRO') OR odeme_id IS NOT NULL)
+- *Tablo kısıtı:* CHECK(num_nonnulls(odeyen_kasa_id, odeyen_banka_hesap_id) <= 1)
+- *Tablo kısıtı:* CHECK(num_nonnulls(alan_kasa_id, alan_banka_hesap_id) <= 1)
+- *Tablo kısıtı:* FK(odeyen_banka_hesap_id, odeyen_isletme_id) -> Banka_Hesaplari(banka_hesap_id, isletme_id)
+- *Tablo kısıtı:* FK(alan_banka_hesap_id, alan_isletme_id) -> Banka_Hesaplari(banka_hesap_id, isletme_id)
 
 ## 90 · Odeme_Kapatmalari
 
@@ -91,21 +90,6 @@ Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ
 - `odeme_id` INT PK FK→Odemeler
 - `fatura_id` INT PK FK→Faturalar
 - `tutar` NUMERIC(15,2) NOT NULL CHECK(>0)
-
-## 91 · Hesap_Hareketleri
-
-*Amaç:* Kasa ve banka hesaplarındaki para giriş-çıkışları. Bir ödeme, ödeyenin hesabında CIKIS, alanın hesabında GIRIS üretir; virman ve masraf açıklamalı girilir.
-
-- `hesap_hareket_id` BIGSERIAL PK
-- `kasa_id` INT FK→Kasalar
-- `banka_hesap_id` INT FK→Banka_Hesaplari
-- `odeme_id` INT FK→Odemeler
-- `yon` VARCHAR(5) NOT NULL CHECK IN('GIRIS','CIKIS')
-- `tutar` NUMERIC(15,2) NOT NULL CHECK(>0)
-- `islem_tarihi` DATE NOT NULL
-- `aciklama` VARCHAR(200)
-- *Tablo kısıtı:* CHECK(num_nonnulls(kasa_id, banka_hesap_id) = 1)
-- *Tablo kısıtı:* CHECK(odeme_id IS NOT NULL OR aciklama IS NOT NULL)
 
 ## 92 · Cari_Hareketler
 
@@ -142,20 +126,4 @@ Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ
 - `toplam_limit` NUMERIC(16,2) GENERATED (acik_hesap_limiti + cek_senet_limiti) STORED
 - `siparis_engelle_mi` BOOLEAN NOT NULL DEFAULT TRUE
 - *Tablo kısıtı:* UQ(alacakli_isletme_id, borclu_isletme_id)
-- *Tablo kısıtı:* CHECK(alacakli_isletme_id <> borclu_isletme_id)
-
-## 94 · Cari_Mutabakatlar
-
-*Amaç:* Aylık cari bakiye ve BA/BS mutabakatı. Karşı tarafın bildirdiği değer saklanır, sistem değeri görünümden hesaplanıp karşılaştırılır.
-
-- `mutabakat_id` SERIAL PK
-- `alacakli_isletme_id` INT FK→Isletmeler NOT NULL
-- `borclu_isletme_id` INT FK→Isletmeler NOT NULL
-- `donem_yil` SMALLINT NOT NULL
-- `donem_ay` SMALLINT NOT NULL CHECK(1..12)
-- `tip` VARCHAR(5) NOT NULL CHECK IN('CARI','BA','BS')
-- `karsi_taraf_bakiyesi` NUMERIC(16,2) NOT NULL
-- `karsi_taraf_belge_adedi` INT CHECK(>=0)
-- `durum` VARCHAR(10) NOT NULL CHECK IN('BEKLIYOR','MUTABIK','ITIRAZ')
-- *Tablo kısıtı:* UQ(alacakli_isletme_id, borclu_isletme_id, donem_yil, donem_ay, tip)
 - *Tablo kısıtı:* CHECK(alacakli_isletme_id <> borclu_isletme_id)

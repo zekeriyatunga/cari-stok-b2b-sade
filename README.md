@@ -1,4 +1,6 @@
-# Cari-Stok B2B Projesi (v5 — 14 Modül, 96 Tablo)
+# Cari-Stok B2B Projesi (Sade — 13 Modül, 55 Tablo)
+
+Bu repo, 96 tabloluk v5 tasarımının 55 tabloya sadeleştirilmiş kopyasıdır. Kaldırılan tabloların dosya numaraları boş bırakıldı; `db/01_tablolar/` ve veri sözlüğündeki numara boşlukları bu sadeleştirmeden gelir.
 
 ## 1. Geliştirme Ortamı Kurulumu (K-00)
 
@@ -75,7 +77,7 @@ Tarayıcıda `http://127.0.0.1:5000` adresi giriş sayfasını açar. Deneme kul
 
 ## 2. Veri Sözlüğü ve Proje Dokümanları
 
-- **Modül Bazlı Veri Sözlüğü (`docs/veri_sozlugu/`):** 14 modül ve 96 tablonun tüm sütun, veri tipi ve kısıt tanımları `docs/veri_sozlugu/` altındaki Markdown dosyalarında yazılıdır. Tablo yazarken yalnızca kendi modülünüzün dosyasını açıp oradaki sütun listesine birebir uyun.
+- **Modül Bazlı Veri Sözlüğü (`docs/veri_sozlugu/`):** 13 modül ve 55 tablonun tüm sütun, veri tipi ve kısıt tanımları `docs/veri_sozlugu/` altındaki Markdown dosyalarında yazılıdır. Tablo yazarken yalnızca kendi modülünüzün dosyasını açıp oradaki sütun listesine birebir uyun.
 - **Resmi Proje Belgeleri (`docs/`):**
   - `docs/Veritabani_Proje_Analiz_Formu_Cari_Stok_v5.docx`
   - `docs/Ek_Veri_Sozlugu_ve_Uygulama_Plani_v5.docx`
@@ -115,30 +117,30 @@ Kesin Kural: `main` dalına doğrudan tablo/kod push edilmez! Her görev ayrı d
 
 ### 3.2. Ekip Üyeleri İçin Tur 2 Örnek Komut Akışları
 
-#### 1. Emin (Kritik Yol — İlk Görev: `Em-02` Referans Tabloları 01, 03, 04, 05, 07, 08)
+#### 1. Emin (Kritik Yol — İlk Görev: `Em-02` Referans Tabloları 01, 03, 04, 05, 07)
 ```bash
 git checkout main
 git pull origin main
 git checkout -b emin/Em-02-referans-1
 
-# ... db/01_tablolar/ altındaki 01, 03, 04, 05, 07, 08 dosyalarını yaz ve kur.sql ile test et ...
+# ... db/01_tablolar/ altındaki 01, 03, 04, 05, 07 dosyalarını yaz ve kur.sql ile test et ...
 
 git add .
-git commit -m "Em-02: M1 temel referans tablolari (01, 03, 04, 05, 07, 08) tamamlandi"
+git commit -m "Em-02: M1 temel referans tablolari (01, 03, 04, 05, 07) tamamlandi"
 git push -u origin emin/Em-02-referans-1
 ```
 
-#### 2. Yoldaş (İlk Görev: `Yo-01` Birimler, Vergi_Tanimlari, Muadil_Gruplari — 22, 23, 27)
+#### 2. Yoldaş (İlk Görev: `Yo-01` Birimler, Vergi_Tanimlari — 22, 23)
 ```bash
 git checkout main
 git pull origin main
-git checkout -b yoldas/Yo-01-birim-vergi-muadil
+git checkout -b yoldas/Yo-01-birim-vergi
 
-# ... 22, 23, 27 tablo dosyalarını, M04_katalog_veri.sql ve M04_katalog_testleri.sql dosyalarını yaz ...
+# ... 22, 23 tablo dosyalarını, M04_katalog_veri.sql ve M04_katalog_testleri.sql dosyalarını yaz ...
 
 git add .
-git commit -m "Yo-01: Birimler, Vergi_Tanimlari ve Muadil_Gruplari tamamlandi"
-git push -u origin yoldas/Yo-01-birim-vergi-muadil
+git commit -m "Yo-01: Birimler ve Vergi_Tanimlari tamamlandi"
+git push -u origin yoldas/Yo-01-birim-vergi
 ```
 
 #### 3. Buğra (İlk Görev: `Bu-02` Hareket_Tipleri — 43)
@@ -154,15 +156,15 @@ git commit -m "Bu-02: Hareket_Tipleri"
 git push -u origin bugra/Bu-02-hareket-tipleri
 ```
 
-#### 4. Zekeriya (Tur 2: `M2` İşletme/Şube/Adres 09–14 ve `M3` RBAC 15–19)
+#### 4. Zekeriya (Tur 2: `M2` İşletme/Şube/Adres 10, 12, 13 ve `M3` RBAC 15, 18, 19)
 ```bash
 git checkout main
 git pull origin main
 git checkout -b zekeriya/Tur2-M02-M03
 
-# ... 09-19 arası M2 ve M3 tablolarını ve db/02_ornek_veri/M02_isletme_veri.sql dosyasını hazırla ...
+# ... M2 (10, 12, 13) ve M3 (15, 18, 19) tablolarını ve db/02_ornek_veri/M02_isletme_veri.sql dosyasını hazırla ...
 
 git add .
-git commit -m "Tur2: M2 (09-14), M3 (15-19) tablolari ve M02 ornek verisi eklendi"
+git commit -m "Tur2: M2 ve M3 tablolari ve M02 ornek verisi eklendi"
 git push -u origin zekeriya/Tur2-M02-M03
 ```

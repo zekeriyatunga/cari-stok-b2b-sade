@@ -1,6 +1,6 @@
 # M1 Referans veriler  (M01)
 
-**Sahibi:** Emin · **Tablo numaraları:** 01–08 · **Adet:** 8
+**Sahibi:** Emin · **Tablo numaraları:** 01, 02, 03, 04, 05, 06, 07 · **Adet:** 7
 
 Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ` benzersiz, `NOT NULL` boş olamaz, `CHECK(...)` koşul, `DEFAULT` varsayılan değer. İtalik satırlar tablo düzeyi kısıtlardır (ör. `UQ(a, b)`, bileşik FK, kısmi unique index).
 
@@ -68,12 +68,3 @@ Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ
 - `il_id` INT FK→Iller NOT NULL
 - `daire_kodu` VARCHAR(10) NOT NULL UQ
 - `ad` VARCHAR(100) NOT NULL
-
-## 08 · Sektorler
-
-*Amaç:* Medikal, gıda, otomotiv, yapı gibi sektörler; işletme ve kategori sınıflandırması.
-
-- `sektor_id` SMALLSERIAL PK
-- `kod` VARCHAR(20) NOT NULL UQ
-- `ad` VARCHAR(100) NOT NULL
-- `nace_kodu` VARCHAR(10)

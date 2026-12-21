@@ -1,20 +1,18 @@
 # M4 Ürün kataloğu  (M04)
 
-**Sahibi:** Yoldas · **Tablo numaraları:** 20–32 · **Adet:** 13
+**Sahibi:** Yoldas · **Tablo numaraları:** 20, 21, 22, 23, 24, 25, 26, 28, 32 · **Adet:** 9
 
 Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ` benzersiz, `NOT NULL` boş olamaz, `CHECK(...)` koşul, `DEFAULT` varsayılan değer. İtalik satırlar tablo düzeyi kısıtlardır (ör. `UQ(a, b)`, bileşik FK, kısmi unique index).
 
 ## 20 · Kategoriler
 
-*Amaç:* Sınırsız derinlikte kategori ağacı (öz-referans). Lot, seri no ve SKT zorunluluğu kategori bazında tanımlanır; döngü tetikleyiciyle engellenir.
+*Amaç:* Sınırsız derinlikte kategori ağacı (öz-referans). Lot ve SKT zorunluluğu kategori bazında tanımlanır; döngü tetikleyiciyle engellenir.
 
 - `kategori_id` SERIAL PK
 - `ust_kategori_id` INT FK→Kategoriler
-- `sektor_id` SMALLINT FK→Sektorler
 - `kod` VARCHAR(20) NOT NULL UQ
 - `ad` VARCHAR(100) NOT NULL
 - `lot_zorunlu_mu` BOOLEAN NOT NULL DEFAULT FALSE
-- `seri_zorunlu_mu` BOOLEAN NOT NULL DEFAULT FALSE
 - `skt_zorunlu_mu` BOOLEAN NOT NULL DEFAULT FALSE
 - *Tablo kısıtı:* CHECK(ust_kategori_id <> kategori_id)
 
@@ -88,22 +86,12 @@ Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ
 - `hacim_desi` NUMERIC(10,3)
 - *Tablo kısıtı:* UQ(urun_id, birim_id)
 
-## 27 · Muadil_Gruplari
-
-*Amaç:* Birbirinin yerine kullanılabilen varyantları gruplar (OEM karşılığı, eşdeğer ilaç vb.).
-
-- `grup_id` SERIAL PK
-- `kod` VARCHAR(30) NOT NULL UQ
-- `iliski_tipi` VARCHAR(15) NOT NULL CHECK IN('BIREBIR','ETKEN_ESDEGER','OEM')
-- `aciklama` VARCHAR(255)
-
 ## 28 · Urun_Varyantlari
 
-*Amaç:* Satılabilir/stoklanabilir en küçük birim (SKU). Renk, beden, ebat gibi ayırt edici özellikler EAV tablosunda tutulur.
+*Amaç:* Satılabilir/stoklanabilir en küçük birim (SKU). Renk, beden, ebat gibi ayırt edici bilgi varyant adında yazılır.
 
 - `varyant_id` SERIAL PK
 - `urun_id` INT FK→Urunler NOT NULL
-- `muadil_grup_id` INT FK→Muadil_Gruplari
 - `para_birimi_id` SMALLINT FK→Para_Birimleri NOT NULL
 - `sku` VARCHAR(50) NOT NULL UQ
 - `gtin` VARCHAR(14) UQ
@@ -111,46 +99,6 @@ Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ
 - `liste_fiyati` NUMERIC(15,2) NOT NULL CHECK(>=0)
 - `aktif_mi` BOOLEAN NOT NULL DEFAULT TRUE
 - *Tablo kısıtı:* UQ(urun_id, varyant_adi)
-
-## 29 · Ozellik_Tanimlari
-
-*Amaç:* Kategoriye özgü teknik özellik tanımları (renk, beden, sterilizasyon tipi, saklama sıcaklığı).
-
-- `ozellik_id` SERIAL PK
-- `kategori_id` INT FK→Kategoriler NOT NULL
-- `kod` VARCHAR(40) NOT NULL
-- `ad` VARCHAR(100) NOT NULL
-- `veri_tipi` VARCHAR(10) NOT NULL CHECK IN('METIN','SAYI','TARIH','MANTIKSAL')
-- `birim_etiketi` VARCHAR(20)
-- `zorunlu_mu` BOOLEAN NOT NULL DEFAULT FALSE
-- *Tablo kısıtı:* UQ(kategori_id, kod)
-
-## 30 · Varyant_Ozellik_Degerleri
-
-*Amaç:* EAV değerleri. Her satırda tek değer sütunu doludur; doğru sütunun dolu olduğu veri tipine göre tetikleyiciyle denetlenir.
-
-- `varyant_id` INT PK FK→Urun_Varyantlari
-- `ozellik_id` INT PK FK→Ozellik_Tanimlari
-- `deger_metin` VARCHAR(255)
-- `deger_sayi` NUMERIC(15,4)
-- `deger_tarih` DATE
-- `deger_mantiksal` BOOLEAN
-- *Tablo kısıtı:* CHECK(num_nonnulls(deger_metin, deger_sayi, deger_tarih, deger_mantiksal) = 1)
-
-## 31 · Urun_Belgeleri
-
-*Amaç:* Ürün sertifikaları. Zorunlu belgesi geçersiz olan ürünün sevki tetikleyiciyle engellenir.
-
-- `belge_id` SERIAL PK
-- `urun_id` INT FK→Urunler NOT NULL
-- `belge_tipi` VARCHAR(10) NOT NULL CHECK IN('CE','ISO','TSE','MSDS','UTS','HELAL')
-- `belge_no` VARCHAR(80) NOT NULL
-- `veren_kurum` VARCHAR(120)
-- `gecerlilik_baslangic` DATE NOT NULL
-- `gecerlilik_bitis` DATE
-- `sevk_icin_zorunlu_mu` BOOLEAN NOT NULL DEFAULT TRUE
-- *Tablo kısıtı:* UQ(urun_id, belge_tipi, belge_no)
-- *Tablo kısıtı:* CHECK(gecerlilik_bitis IS NULL OR gecerlilik_bitis >= gecerlilik_baslangic)
 
 ## 32 · Urun_Fiyat_Gecmisi
 

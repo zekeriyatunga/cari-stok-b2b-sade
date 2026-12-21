@@ -1,6 +1,8 @@
-# Veri sözlüğü (96 tablo)
+# Veri sözlüğü (55 tablo, 13 modül)
 
 Ek: Veri Sözlüğü ve Uygulama Planı belgesinin modül modül kopyası. Tablo yazarken kendi modülünün dosyasını aç.
+
+Sadeleştirmede (96 → 55 tablo) kaldırılan tabloların numaraları boş bırakıldı; bu yüzden numaralarda boşluklar var. M10 (Üretim ve kalite) modülü tamamen kaldırıldı.
 
 - [00_nesneler.md](00_nesneler.md)
 - [M01_referans_veriler.md](M01_referans_veriler.md)
@@ -12,7 +14,6 @@ Ek: Veri Sözlüğü ve Uygulama Planı belgesinin modül modül kopyası. Tablo
 - [M07_teklif_ve_sozlesme.md](M07_teklif_ve_sozlesme.md)
 - [M08_siparis_ve_rezervasyon.md](M08_siparis_ve_rezervasyon.md)
 - [M09_lojistik_ve_irsaliye.md](M09_lojistik_ve_irsaliye.md)
-- [M10_uretim_ve_kalite.md](M10_uretim_ve_kalite.md)
 - [M11_depo_islemleri_ve_stok_defteri.md](M11_depo_islemleri_ve_stok_defteri.md)
 - [M12_fatura_ve_iade.md](M12_fatura_ve_iade.md)
 - [M13_finans_ve_cari.md](M13_finans_ve_cari.md)

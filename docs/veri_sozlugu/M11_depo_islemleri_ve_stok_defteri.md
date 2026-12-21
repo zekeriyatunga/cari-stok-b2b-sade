@@ -1,6 +1,6 @@
 # M11 Depo işlemleri ve stok defteri  (M11)
 
-**Sahibi:** Yoldas · **Tablo numaraları:** 74–78 · **Adet:** 5
+**Sahibi:** Yoldas · **Tablo numaraları:** 74, 75, 76, 77, 78 · **Adet:** 5
 
 Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ` benzersiz, `NOT NULL` boş olamaz, `CHECK(...)` koşul, `DEFAULT` varsayılan değer. İtalik satırlar tablo düzeyi kısıtlardır (ör. `UQ(a, b)`, bileşik FK, kısmi unique index).
 
@@ -73,8 +73,7 @@ Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ
 - `irsaliye_detay_id` INT FK→Irsaliye_Detaylari
 - `transfer_detay_id` INT FK→Transfer_Detaylari
 - `sayim_detay_id` INT FK→Stok_Sayim_Detaylari
-- `uretim_emri_id` INT FK→Uretim_Emirleri
 - `kullanici_id` INT FK→Kullanicilar NOT NULL
 - `islem_tarihi` TIMESTAMPTZ NOT NULL DEFAULT now()
-- *Tablo kısıtı:* CHECK(num_nonnulls(irsaliye_detay_id, transfer_detay_id, sayim_detay_id, uretim_emri_id) = 1)
+- *Tablo kısıtı:* CHECK(num_nonnulls(irsaliye_detay_id, transfer_detay_id, sayim_detay_id) = 1)
 - *Tablo kısıtı:* FK(lot_id, varyant_id) -> Parti_Lotlar(lot_id, varyant_id)  -- lot doğru ürüne ait

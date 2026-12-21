@@ -1,6 +1,6 @@
 # M8 Sipariş ve rezervasyon  (M08)
 
-**Sahibi:** Zekeriya · **Tablo numaraları:** 55–60 · **Adet:** 6
+**Sahibi:** Zekeriya · **Tablo numaraları:** 55, 56, 57, 58, 60 · **Adet:** 5
 
 Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ` benzersiz, `NOT NULL` boş olamaz, `CHECK(...)` koşul, `DEFAULT` varsayılan değer. İtalik satırlar tablo düzeyi kısıtlardır (ör. `UQ(a, b)`, bileşik FK, kısmi unique index).
 
@@ -24,8 +24,6 @@ Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ
 - `alici_isletme_id` INT FK→Isletmeler NOT NULL
 - `satici_isletme_id` INT FK→Isletmeler NOT NULL
 - `teklif_id` INT FK→Teklifler
-- `sozlesme_id` INT FK→Cerceve_Sozlesmeler
-- `kampanya_id` INT FK→Kampanyalar
 - `teslimat_adres_id` INT NOT NULL
 - `fatura_adres_id` INT NOT NULL
 - `durum_id` SMALLINT FK→Siparis_Durumlari NOT NULL
@@ -63,21 +61,6 @@ Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ
 - `yeni_durum_id` SMALLINT FK→Siparis_Durumlari NOT NULL
 - `kullanici_id` INT FK→Kullanicilar NOT NULL
 - `degisim_tarihi` TIMESTAMPTZ NOT NULL DEFAULT now()
-
-## 59 · Siparis_Onay_Akislari
-
-*Amaç:* Yüksek tutarlı siparişlerin kademeli onayı (birim müdürü → satın alma → finans).
-
-- `onay_id` SERIAL PK
-- `siparis_id` INT FK→Siparisler NOT NULL
-- `kademe` SMALLINT NOT NULL CHECK(>0)
-- `onaylayacak_rol_id` SMALLINT FK→Roller NOT NULL
-- `onaylayan_id` INT FK→Kullanicilar
-- `durum` VARCHAR(10) NOT NULL DEFAULT 'BEKLIYOR' CHECK IN('BEKLIYOR','ONAY','RED')
-- `islem_tarihi` TIMESTAMPTZ
-- `red_nedeni` VARCHAR(255)
-- *Tablo kısıtı:* UQ(siparis_id, kademe)
-- *Tablo kısıtı:* CHECK((durum = 'BEKLIYOR') = (onaylayan_id IS NULL))
 
 ## 60 · Stok_Rezervasyonlari
 

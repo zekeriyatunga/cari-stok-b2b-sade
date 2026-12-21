@@ -15,6 +15,6 @@ CREATE TABLE Isletmeler (
     platform_kullanicisi_mi BOOLEAN NOT NULL DEFAULT FALSE,
     aktif_mi BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT chk_isletmeler_vergi_no CHECK (vergi_no ~ '^[0-9]{10,11}$'),
-    -- Firmanın platformdaki rolü (eski Isletme_Tipleri / Isletme_Tip_Atamalari tablolarının yerine)
+    -- Firmanın platformdaki rolü (ayrı tip tablosu ve atama tablosu yerine tek sütun)
     CONSTRAINT chk_isletmeler_tip CHECK (isletme_tipi IN ('ALICI', 'SATICI', 'HER_IKISI', 'LOJISTIK'))
 );

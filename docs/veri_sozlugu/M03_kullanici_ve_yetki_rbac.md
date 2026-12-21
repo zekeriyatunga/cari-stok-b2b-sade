@@ -1,32 +1,16 @@
 # M3 Kullanıcı ve yetki (RBAC)  (M03)
 
-**Sahibi:** Zekeriya · **Tablo numaraları:** 15–19 · **Adet:** 5
+**Sahibi:** Zekeriya · **Tablo numaraları:** 15, 18, 19 · **Adet:** 3
 
 Sütun satırı okuma: `PK` birincil anahtar, `FK→Tablo` yabancı anahtar, `UQ` benzersiz, `NOT NULL` boş olamaz, `CHECK(...)` koşul, `DEFAULT` varsayılan değer. İtalik satırlar tablo düzeyi kısıtlardır (ör. `UQ(a, b)`, bileşik FK, kısmi unique index).
 
 ## 15 · Roller
 
-*Amaç:* Süper Admin, Firma Yöneticisi, Satın Alma, Satış, Depo, Üretim/Kalite, Lojistik, Muhasebe rolleri.
+*Amaç:* Süper Admin, Firma Yöneticisi, Satın Alma, Satış, Depo, Kalite, Lojistik, Muhasebe rolleri.
 
 - `rol_id` SMALLSERIAL PK
 - `kod` VARCHAR(30) NOT NULL UQ
 - `ad` VARCHAR(60) NOT NULL
-
-## 16 · Yetkiler
-
-*Amaç:* İşlem bazlı izinler (siparis.onayla, fatura.iptal, stok.sayim_onayla vb.).
-
-- `yetki_id` SERIAL PK
-- `modul` VARCHAR(30) NOT NULL
-- `kod` VARCHAR(60) NOT NULL UQ
-- `ad` VARCHAR(100) NOT NULL
-
-## 17 · Rol_Yetkileri
-
-*Amaç:* Roller ile Yetkiler arasındaki N:M ilişkinin ara tablosu.
-
-- `rol_id` SMALLINT PK FK→Roller
-- `yetki_id` INT PK FK→Yetkiler
 
 ## 18 · Kullanicilar
 
