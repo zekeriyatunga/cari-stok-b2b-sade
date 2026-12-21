@@ -16,8 +16,8 @@ INSERT INTO Siparis_Durumlari (kod, ad, sira_no, stok_rezerve_eder_mi, iptal_edi
     ('TAMAMLANDI',    'Tamamlandı',       6, FALSE, FALSE),
     ('IPTAL',         'İptal Edildi',     7, FALSE, FALSE);
 
--- 2. Siparisler (56) — 1. sipariş teklifle, 2. sipariş sözleşmeyle ilişkili
-INSERT INTO Siparisler (siparis_no, alici_isletme_id, satici_isletme_id, teklif_id, sozlesme_id, kampanya_id,
+-- 2. Siparisler (56) — 1. sipariş teklifle ilişkili, 2. sipariş tekliften bağımsız
+INSERT INTO Siparisler (siparis_no, alici_isletme_id, satici_isletme_id, teklif_id,
                         teslimat_adres_id, fatura_adres_id, durum_id, para_birimi_id, kur_degeri,
                         genel_toplam, olusturan_id) VALUES
 (
@@ -25,7 +25,6 @@ INSERT INTO Siparisler (siparis_no, alici_isletme_id, satici_isletme_id, teklif_
     (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210'),
     (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'),
     (SELECT teklif_id FROM Teklifler WHERE teklif_no = 'TKL-2027-0001' AND revizyon_no = 2),
-    NULL, NULL,
     (SELECT adres_id FROM Adresler WHERE isletme_id = (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210') ORDER BY adres_id LIMIT 1),
     (SELECT adres_id FROM Adresler WHERE isletme_id = (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210') ORDER BY adres_id LIMIT 1),
     (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAYLANDI'),
@@ -37,8 +36,6 @@ INSERT INTO Siparisler (siparis_no, alici_isletme_id, satici_isletme_id, teklif_
     'SIP-2027-0002',
     (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210'),
     (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'),
-    NULL,
-    (SELECT sozlesme_id FROM Cerceve_Sozlesmeler WHERE sozlesme_no = 'SZL-2027-0001'),
     NULL,
     (SELECT adres_id FROM Adresler WHERE isletme_id = (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210') ORDER BY adres_id LIMIT 1),
     (SELECT adres_id FROM Adresler WHERE isletme_id = (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210') ORDER BY adres_id LIMIT 1),

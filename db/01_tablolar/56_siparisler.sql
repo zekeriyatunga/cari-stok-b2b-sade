@@ -9,8 +9,6 @@ CREATE TABLE Siparisler (
     alici_isletme_id INT NOT NULL REFERENCES Isletmeler(isletme_id),
     satici_isletme_id INT NOT NULL REFERENCES Isletmeler(isletme_id),
     teklif_id INT REFERENCES Teklifler(teklif_id),
-    sozlesme_id INT REFERENCES Cerceve_Sozlesmeler(sozlesme_id),
-    kampanya_id INT REFERENCES Kampanyalar(kampanya_id),
     teslimat_adres_id INT NOT NULL,
     fatura_adres_id INT NOT NULL,
     durum_id SMALLINT NOT NULL REFERENCES Siparis_Durumlari(durum_id),

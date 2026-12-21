@@ -1,11 +1,10 @@
 -- Tablo 51: Teklifler
--- Modül: M7 Teklif ve sözleşme | Sahibi: Zekeriya
+-- Modül: M7 Teklif | Sahibi: Zekeriya
 -- Tanım: docs/veri_sozlugu/M07_*.md dosyasında "51 · Teklifler" başlığı
 -- Not: Sadece CREATE TABLE ve kısıtları yaz. Örnek veri db/02_ornek_veri/, denemeler db/testler/ altına gider.
 
 CREATE TABLE Teklifler (
     teklif_id SERIAL PRIMARY KEY,
-    rfq_id INT,
     alici_isletme_id INT NOT NULL REFERENCES Isletmeler(isletme_id),
     satici_isletme_id INT NOT NULL REFERENCES Isletmeler(isletme_id),
     para_birimi_id SMALLINT NOT NULL REFERENCES Para_Birimleri(para_birimi_id),
@@ -21,8 +20,5 @@ CREATE TABLE Teklifler (
     CONSTRAINT chk_teklifler_durum CHECK (durum IN ('TASLAK', 'GONDERILDI', 'KABUL', 'RED', 'SIPARIS')),
     -- Aynı teklif numarasının her revizyonu ayrı satırdır
     CONSTRAINT uq_teklifler_no_revizyon UNIQUE (teklif_no, revizyon_no),
-    CONSTRAINT chk_teklifler_alici_satici CHECK (alici_isletme_id <> satici_isletme_id),
-    -- RFQ'ya bağlıysa teklifin alıcısı RFQ sahibiyle aynı olmak zorunda (rfq_id boşsa kontrol yapılmaz)
-    CONSTRAINT fk_teklifler_rfq_alici FOREIGN KEY (rfq_id, alici_isletme_id)
-        REFERENCES Teklif_Talepleri(rfq_id, alici_isletme_id)
+    CONSTRAINT chk_teklifler_alici_satici CHECK (alici_isletme_id <> satici_isletme_id)
 );

@@ -82,20 +82,7 @@ INSERT INTO Vergi_Oran_Donemleri (vergi_id, oran_yuzde, baslangic, bitis) VALUES
     ((SELECT vergi_id FROM Vergi_Tanimlari WHERE kod = 'KDV1'), 1.00, '2018-01-01', NULL),
     ((SELECT vergi_id FROM Vergi_Tanimlari WHERE kod = 'TEV_7_10'), 70.00, '2018-01-01', NULL);
 
--- 9. Ozellik_Tanimlari (29) — 3 özellik (metin, mantıksal, sayı)
-INSERT INTO Ozellik_Tanimlari (kategori_id, kod, ad, veri_tipi, birim_etiketi, zorunlu_mu) VALUES
-    ((SELECT kategori_id FROM Kategoriler WHERE kod = 'MED-SARF'), 'BEDEN', 'Beden', 'METIN', NULL, TRUE),
-    ((SELECT kategori_id FROM Kategoriler WHERE kod = 'MED-SARF'), 'STERIL_MI', 'Steril mi', 'MANTIKSAL', NULL, FALSE),
-    ((SELECT kategori_id FROM Kategoriler WHERE kod = 'MED-CIHAZ'), 'OLCUM_UST_SINIR', 'Ölçüm üst sınırı', 'SAYI', '°C', FALSE);
-
--- 10. Varyant_Ozellik_Degerleri (30) — 4 değer, her satırda yalnızca bir değer sütunu dolu
-INSERT INTO Varyant_Ozellik_Degerleri (varyant_id, ozellik_id, deger_metin, deger_sayi, deger_tarih, deger_mantiksal) VALUES
-    ((SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-S'), (SELECT ozellik_id FROM Ozellik_Tanimlari WHERE kod = 'BEDEN'), 'S', NULL, NULL, NULL),
-    ((SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-M'), (SELECT ozellik_id FROM Ozellik_Tanimlari WHERE kod = 'BEDEN'), 'M', NULL, NULL, NULL),
-    ((SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-S'), (SELECT ozellik_id FROM Ozellik_Tanimlari WHERE kod = 'STERIL_MI'), NULL, NULL, NULL, FALSE),
-    ((SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'TRM-DIJ-01-STD'), (SELECT ozellik_id FROM Ozellik_Tanimlari WHERE kod = 'OLCUM_UST_SINIR'), NULL, 42.9, NULL, NULL);
-
--- 11. Urun_Fiyat_Gecmisi (32) — 2 fiyat değişikliği (ileride tetikleyici yazacak, şimdilik elle)
+-- 9. Urun_Fiyat_Gecmisi (32) — 2 fiyat değişikliği (ileride tetikleyici yazacak, şimdilik elle)
 INSERT INTO Urun_Fiyat_Gecmisi (varyant_id, eski_fiyat, yeni_fiyat, degistiren_id, degisim_tarihi) VALUES
     ((SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-S'), 12.90, 14.50, (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'), '2026-11-01 09:30:00+03'),
     ((SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'MSK-CER-3K-MAVI'), 2.95, 3.25, NULL, '2026-12-01 10:00:00+03');

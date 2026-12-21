@@ -12,7 +12,7 @@
 -- Deneme 2 (Zk-M8): Alıcı ve satıcı aynı işletme olan sipariş ekleme
 -- INSERT INTO Siparisler (siparis_no, alici_isletme_id, satici_isletme_id, teslimat_adres_id, fatura_adres_id, durum_id, para_birimi_id, olusturan_id) VALUES ('SIP-HATA-1', (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1), (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1), (SELECT adres_id FROM Adresler WHERE isletme_id = (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1) ORDER BY adres_id LIMIT 1), (SELECT adres_id FROM Adresler WHERE isletme_id = (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1) ORDER BY adres_id LIMIT 1), (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'TASLAK'), (SELECT para_birimi_id FROM Para_Birimleri ORDER BY para_birimi_id LIMIT 1), (SELECT kullanici_id FROM Kullanicilar ORDER BY kullanici_id LIMIT 1));
 -- Hata Mesajı: ERROR: new row for relation "siparisler" violates check constraint "chk_siparisler_alici_satici"
--- Detay: DETAIL:  Failing row contains (3, SIP-HATA-1, 1, 1, null, null, null, 1, 1, 1, 1, 1.0000, 2026-12-14 13:52:41.271539+00, 0.00, 1).
+-- Detay: DETAIL:  Failing row contains (8, SIP-HATA-1, 1, 1, null, 1, 1, 1, 1, 1.0000, 2026-12-22 02:25:03.769751+03, 0.00, 1).
 -- Tetiklenen Kısıt: chk_siparisler_alici_satici (CHECK alici <> satici)
 
 -- Deneme 3 (Zk-M8): Teslimat adresi alıcıya değil satıcıya ait olan sipariş ekleme (bileşik FK)
@@ -24,7 +24,7 @@
 -- Deneme 4 (Zk-M8): Sıfır kur değeriyle sipariş ekleme
 -- INSERT INTO Siparisler (siparis_no, alici_isletme_id, satici_isletme_id, teslimat_adres_id, fatura_adres_id, durum_id, para_birimi_id, kur_degeri, olusturan_id) VALUES ('SIP-HATA-3', (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1), (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id OFFSET 1 LIMIT 1), (SELECT adres_id FROM Adresler WHERE isletme_id = (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1) ORDER BY adres_id LIMIT 1), (SELECT adres_id FROM Adresler WHERE isletme_id = (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1) ORDER BY adres_id LIMIT 1), (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'TASLAK'), (SELECT para_birimi_id FROM Para_Birimleri ORDER BY para_birimi_id LIMIT 1), 0, (SELECT kullanici_id FROM Kullanicilar ORDER BY kullanici_id LIMIT 1));
 -- Hata Mesajı: ERROR: new row for relation "siparisler" violates check constraint "chk_siparisler_kur"
--- Detay: DETAIL:  Failing row contains (5, SIP-HATA-3, 1, 2, null, null, null, 1, 1, 1, 1, 0.0000, 2026-12-14 13:52:41.374583+00, 0.00, 1).
+-- Detay: DETAIL:  Failing row contains (10, SIP-HATA-3, 1, 2, null, 1, 1, 1, 1, 0.0000, 2026-12-22 02:25:03.77141+03, 0.00, 1).
 -- Tetiklenen Kısıt: chk_siparisler_kur (CHECK kur_degeri > 0)
 
 -- Deneme 5 (Zk-M8): Sipariş detayında sıfır miktar girme

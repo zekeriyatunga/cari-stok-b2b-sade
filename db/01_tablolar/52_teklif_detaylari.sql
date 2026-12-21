@@ -1,12 +1,11 @@
 -- Tablo 52: Teklif_Detaylari
--- Modül: M7 Teklif ve sözleşme | Sahibi: Zekeriya
+-- Modül: M7 Teklif | Sahibi: Zekeriya
 -- Tanım: docs/veri_sozlugu/M07_*.md dosyasında "52 · Teklif_Detaylari" başlığı
 -- Not: Sadece CREATE TABLE ve kısıtları yaz. Örnek veri db/02_ornek_veri/, denemeler db/testler/ altına gider.
 
 CREATE TABLE Teklif_Detaylari (
     teklif_detay_id SERIAL PRIMARY KEY,
     teklif_id INT NOT NULL REFERENCES Teklifler(teklif_id),
-    rfq_kalem_id INT REFERENCES Teklif_Talep_Kalemleri(rfq_kalem_id),
     varyant_id INT NOT NULL REFERENCES Urun_Varyantlari(varyant_id),
     birim_id SMALLINT NOT NULL REFERENCES Birimler(birim_id),
     miktar NUMERIC(14,3) NOT NULL,
