@@ -28,27 +28,27 @@
 -- Tetiklenen Kısıt: chk_odeme_yontemleri_valor (CHECK valor_gun >= 0)
 
 -- Deneme 5 (Em-04): Bankası boş olan çek ekleme
--- INSERT INTO Cek_Senetler (evrak_tipi, portfoy_no, seri_no, banka_id, kesideci_isletme_id, para_birimi_id, tutar, duzenleme_tarihi, vade_tarihi) VALUES ('CEK', 'PRT-HATA-1', 'CK-000001', NULL, (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1), (SELECT para_birimi_id FROM Para_Birimleri ORDER BY para_birimi_id LIMIT 1), 1000.00, '2027-01-05', '2027-02-05');
+-- INSERT INTO Cek_Senetler (evrak_tipi, portfoy_no, seri_no, banka_id, kesideci_isletme_id, alacakli_isletme_id, para_birimi_id, tutar, duzenleme_tarihi, vade_tarihi) VALUES ('CEK', 'PRT-HATA-1', 'CK-000001', NULL, (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1), (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id OFFSET 1 LIMIT 1), (SELECT para_birimi_id FROM Para_Birimleri ORDER BY para_birimi_id LIMIT 1), 1000.00, '2027-01-05', '2027-02-05');
 -- Hata Mesajı: ERROR: new row for relation "cek_senetler" violates check constraint "chk_cek_senetler_cek_banka"
--- Detay: DETAIL:  Failing row contains (3, CEK, PRT-HATA-1, CK-000001, null, 1, 1, 1000.00, 2027-01-05, 2027-02-05).
+-- Detay: DETAIL:  Failing row contains (7, CEK, PRT-HATA-1, CK-000001, null, 1, 2, 1, 1000.00, 2027-01-05, 2027-02-05, PORTFOYDE).
 -- Tetiklenen Kısıt: chk_cek_senetler_cek_banka (CHECK çekte banka zorunlu)
 
 -- Deneme 6 (Em-04): Vade tarihi düzenleme tarihinden önce olan senet ekleme
--- INSERT INTO Cek_Senetler (evrak_tipi, portfoy_no, seri_no, kesideci_isletme_id, para_birimi_id, tutar, duzenleme_tarihi, vade_tarihi) VALUES ('SENET', 'PRT-HATA-2', 'SN-000001', (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1), (SELECT para_birimi_id FROM Para_Birimleri ORDER BY para_birimi_id LIMIT 1), 1000.00, '2027-03-01', '2027-02-01');
+-- INSERT INTO Cek_Senetler (evrak_tipi, portfoy_no, seri_no, kesideci_isletme_id, alacakli_isletme_id, para_birimi_id, tutar, duzenleme_tarihi, vade_tarihi) VALUES ('SENET', 'PRT-HATA-2', 'SN-000001', (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1), (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id OFFSET 1 LIMIT 1), (SELECT para_birimi_id FROM Para_Birimleri ORDER BY para_birimi_id LIMIT 1), 1000.00, '2027-03-01', '2027-02-01');
 -- Hata Mesajı: ERROR: new row for relation "cek_senetler" violates check constraint "chk_cek_senetler_vade"
--- Detay: DETAIL:  Failing row contains (4, SENET, PRT-HATA-2, SN-000001, null, 1, 1, 1000.00, 2027-03-01, 2027-02-01).
+-- Detay: DETAIL:  Failing row contains (8, SENET, PRT-HATA-2, SN-000001, null, 1, 2, 1, 1000.00, 2027-03-01, 2027-02-01, PORTFOYDE).
 -- Tetiklenen Kısıt: chk_cek_senetler_vade (CHECK vade_tarihi >= duzenleme_tarihi)
 
 -- Deneme 7 (Em-04): Ödeyen ve alan işletmesi aynı olan ödeme ekleme
 -- INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, para_birimi_id, tutar, odeme_tarihi) VALUES ('ODM-HATA-1', (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1), (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1), (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'NAKIT'), (SELECT para_birimi_id FROM Para_Birimleri ORDER BY para_birimi_id LIMIT 1), 100.00, '2027-01-10');
 -- Hata Mesajı: ERROR: new row for relation "odemeler" violates check constraint "chk_odemeler_taraflar"
--- Detay: DETAIL:  Failing row contains (4, ODM-HATA-1, 1, 1, 2, 1, 1.0000, 100.00, 2027-01-10, null, ONAYLANDI).
+-- Detay: DETAIL:  Failing row contains (15, ODM-HATA-1, 1, 1, 2, 1, 1.0000, 100.00, 2027-01-10, null, null, null, null, null, null, ONAYLANDI).
 -- Tetiklenen Kısıt: chk_odemeler_taraflar (CHECK odeyen <> alan)
 
 -- Deneme 8 (Em-04): Sıfır tutarlı ödeme ekleme
 -- INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, para_birimi_id, tutar, odeme_tarihi) VALUES ('ODM-HATA-2', (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1), (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id OFFSET 1 LIMIT 1), (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'NAKIT'), (SELECT para_birimi_id FROM Para_Birimleri ORDER BY para_birimi_id LIMIT 1), 0, '2027-01-10');
 -- Hata Mesajı: ERROR: new row for relation "odemeler" violates check constraint "chk_odemeler_tutar"
--- Detay: DETAIL:  Failing row contains (5, ODM-HATA-2, 1, 2, 2, 1, 1.0000, 0.00, 2027-01-10, null, ONAYLANDI).
+-- Detay: DETAIL:  Failing row contains (16, ODM-HATA-2, 1, 2, 2, 1, 1.0000, 0.00, 2027-01-10, null, null, null, null, null, null, ONAYLANDI).
 -- Tetiklenen Kısıt: chk_odemeler_tutar (CHECK tutar > 0)
 
 -- ============================================================================
@@ -72,3 +72,66 @@
 -- Hata Mesajı: ERROR:  duplicate key value violates unique constraint "uq_cari_risk_taraflar"
 -- Detay: DETAIL:  Key (alacakli_isletme_id, borclu_isletme_id)=(1, 2) already exists.
 -- Tetiklenen Kısıt: uq_cari_risk_taraflar (UNIQUE (alacakli_isletme_id, borclu_isletme_id))
+
+-- ============================================================================
+-- Sadeleştirme: çek/senet durumu ve tarafları, ödemenin çek/kasa/banka bağlantısı ve trg_odeme_kontrol
+-- Ön koşul: db/04_fonksiyon_trigger/trg_odeme_kontrol.sql yüklenmiş olmalıdır.
+-- ============================================================================
+
+-- Deneme 12 (Sade-55): Listede olmayan durum (CIRO) ile çek ekleme
+-- INSERT INTO Cek_Senetler (evrak_tipi, portfoy_no, seri_no, banka_id, kesideci_isletme_id, alacakli_isletme_id, para_birimi_id, tutar, duzenleme_tarihi, vade_tarihi, durum) VALUES ('CEK', 'PRT-HATA-3', 'CK-000003', (SELECT banka_id FROM Bankalar ORDER BY banka_id LIMIT 1), (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'), (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 1000.00, '2027-01-05', '2027-02-05', 'CIRO');
+-- Hata Mesajı: ERROR:  new row for relation "cek_senetler" violates check constraint "chk_cek_senetler_durum"
+-- Detay: DETAIL:  Failing row contains (9, CEK, PRT-HATA-3, CK-000003, 1, 1, 2, 1, 1000.00, 2027-01-05, 2027-02-05, CIRO).
+-- Tetiklenen Kısıt: chk_cek_senetler_durum (CHECK durum IN ('PORTFOYDE','TAHSILDE','ODENDI','KARSILIKSIZ','IADE'))
+
+-- Deneme 13 (Sade-55): Keşideci ile alacaklısı aynı işletme olan senet ekleme
+-- INSERT INTO Cek_Senetler (evrak_tipi, portfoy_no, seri_no, banka_id, kesideci_isletme_id, alacakli_isletme_id, para_birimi_id, tutar, duzenleme_tarihi, vade_tarihi) VALUES ('SENET', 'PRT-HATA-4', 'SN-000004', NULL, (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'), (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 1000.00, '2027-01-05', '2027-02-05');
+-- Hata Mesajı: ERROR:  new row for relation "cek_senetler" violates check constraint "chk_cek_senetler_taraflar"
+-- Detay: DETAIL:  Failing row contains (10, SENET, PRT-HATA-4, SN-000004, null, 1, 1, 1, 1000.00, 2027-01-05, 2027-02-05, PORTFOYDE).
+-- Tetiklenen Kısıt: chk_cek_senetler_taraflar (CHECK alacakli_isletme_id <> kesideci_isletme_id)
+
+-- Deneme 14 (Sade-55): Ödeyen tarafta hem kasa hem banka hesabı dolu ödeme ekleme
+-- INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, para_birimi_id, tutar, odeme_tarihi, odeyen_kasa_id, odeyen_banka_hesap_id) VALUES ('ODM-HATA-3', (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'), (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210'), (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'HAVALE_EFT'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 100.00, '2027-01-11', (SELECT kasa_id FROM Kasalar WHERE kod = 'KASA-001'), (SELECT banka_hesap_id FROM Banka_Hesaplari WHERE iban = 'TR330006100519786457841326'));
+-- Hata Mesajı: ERROR:  new row for relation "odemeler" violates check constraint "chk_odemeler_odeyen_kaynak"
+-- Detay: DETAIL:  Failing row contains (17, ODM-HATA-3, 1, 2, 1, 1, 1.0000, 100.00, 2027-01-11, null, null, 1, 1, null, null, ONAYLANDI).
+-- Tetiklenen Kısıt: chk_odemeler_odeyen_kaynak (CHECK num_nonnulls(odeyen_kasa_id, odeyen_banka_hesap_id) <= 1)
+
+-- Deneme 15 (Sade-55): Ödeyen banka hesabı olarak alan işletmenin hesabını seçme (bileşik FK)
+-- INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, para_birimi_id, tutar, odeme_tarihi, odeyen_banka_hesap_id) VALUES ('ODM-HATA-4', (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'), (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210'), (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'HAVALE_EFT'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 100.00, '2027-01-11', (SELECT banka_hesap_id FROM Banka_Hesaplari WHERE iban = 'TR120006200000112345678901'));
+-- Hata Mesajı: ERROR:  insert or update on table "odemeler" violates foreign key constraint "fk_odemeler_odeyen_banka"
+-- Detay: DETAIL:  Key (odeyen_banka_hesap_id, odeyen_isletme_id)=(2, 1) is not present in table "banka_hesaplari".
+-- Tetiklenen Kısıt: fk_odemeler_odeyen_banka (bileşik FOREIGN KEY (odeyen_banka_hesap_id, odeyen_isletme_id) → Banka_Hesaplari(banka_hesap_id, isletme_id))
+
+-- Deneme 16 (Sade-55): Başka ödemede kullanılmış çeki ikinci kez kullanma
+-- INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, para_birimi_id, tutar, odeme_tarihi, cek_senet_id) VALUES ('ODM-HATA-5', (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'), (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210'), (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'CEK'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 15000.00, '2027-01-11', (SELECT cek_senet_id FROM Cek_Senetler WHERE portfoy_no = 'PRT-2027-0001'));
+-- Hata Mesajı: ERROR:  duplicate key value violates unique constraint "odemeler_cek_senet_id_key"
+-- Detay: DETAIL:  Key (cek_senet_id)=(1) already exists.
+-- Tetiklenen Kısıt: odemeler_cek_senet_id_key (UNIQUE cek_senet_id)
+
+-- Deneme 17 (Sade-55): Çek yöntemiyle evraksız ödeme
+-- INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, para_birimi_id, tutar, odeme_tarihi) VALUES ('ODM-HATA-6', (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'), (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210'), (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'CEK'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 100.00, '2027-01-11');
+-- Hata Mesajı: ERROR:  CEK yöntemiyle yapılan ödemede cek_senet_id boş olamaz
+-- Tetiklenen Kısıt: trg_odeme_kontrol (tetikleyici: yöntem çek/senet gerektiriyor, cek_senet_id boş)
+
+-- Deneme 18 (Sade-55): Havale yöntemiyle senet bağlama
+-- INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, para_birimi_id, tutar, odeme_tarihi, cek_senet_id) VALUES ('ODM-HATA-7', (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210'), (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'), (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'HAVALE_EFT'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 8000.00, '2027-01-11', (SELECT cek_senet_id FROM Cek_Senetler WHERE portfoy_no = 'PRT-2027-0002'));
+-- Hata Mesajı: ERROR:  HAVALE_EFT yöntemi çek/senet almaz, cek_senet_id boş olmalı
+-- Tetiklenen Kısıt: trg_odeme_kontrol (tetikleyici: yöntem çek/senet almıyor, cek_senet_id dolu)
+
+-- Deneme 19 (Sade-55): Marmara'nın ödemesinde Anadolu'nun kasasını ödeyen kasa olarak seçme
+-- INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, para_birimi_id, tutar, odeme_tarihi, odeyen_kasa_id) VALUES ('ODM-HATA-8', (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210'), (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'), (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'NAKIT'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 100.00, '2027-01-11', (SELECT kasa_id FROM Kasalar WHERE kod = 'KASA-001'));
+-- Hata Mesajı: ERROR:  Ödeyen kasası (kasa_id=1) ödeyen işletmeye (isletme_id=2) ait değil
+-- Tetiklenen Kısıt: trg_odeme_kontrol (tetikleyici: kasa, şubesi üzerinden başka işletmeye ait)
+
+-- Deneme 20 (Sade-55): USD ödemeyi TRY banka hesabından yapma
+-- INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, para_birimi_id, kur_degeri, tutar, odeme_tarihi, odeyen_banka_hesap_id) VALUES ('ODM-HATA-9', (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'), (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210'), (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'HAVALE_EFT'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'USD'), 35.0000, 100.00, '2027-01-11', (SELECT banka_hesap_id FROM Banka_Hesaplari WHERE iban = 'TR330006100519786457841326'));
+-- Hata Mesajı: ERROR:  Ödeyen banka hesabının (banka_hesap_id=1) para birimi ödemenin para birimiyle aynı değil
+-- Tetiklenen Kısıt: trg_odeme_kontrol (tetikleyici: hesap para birimi ödeme para birimiyle aynı değil)
+
+-- Kontrol 1 (Sade-55): Anadolu'nun kasasına TRY nakit tahsilat kabul ediliyor (kasa alan işletmeye ait, para birimi aynı)
+-- INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, para_birimi_id, tutar, odeme_tarihi, alan_kasa_id) VALUES ('ODM-2027-0099', (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210'), (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'), (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'NAKIT'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 250.00, '2027-01-12', (SELECT kasa_id FROM Kasalar WHERE kod = 'KASA-001')) RETURNING odeme_no, alan_kasa_id;
+-- Sonuç: (ODM-2027-0099, 1)
+
+-- Kontrol 2 (Sade-55): Senetle yapılan ödeme kabul ediliyor (senedin yöntemi uyumlu)
+-- INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, para_birimi_id, tutar, odeme_tarihi, cek_senet_id) VALUES ('ODM-2027-0098', (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210'), (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'), (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'SENET'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 8000.00, '2027-01-12', (SELECT cek_senet_id FROM Cek_Senetler WHERE portfoy_no = 'PRT-2027-0002')) RETURNING odeme_no, cek_senet_id;
+-- Sonuç: (ODM-2027-0098, 2)

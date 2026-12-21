@@ -13,5 +13,7 @@ CREATE TABLE Banka_Hesaplari (
     iban VARCHAR(34) NOT NULL UNIQUE,
     hesap_tipi VARCHAR(8) NOT NULL,
     CONSTRAINT chk_banka_hesaplari_iban CHECK (iban ~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$'),
-    CONSTRAINT chk_banka_hesaplari_tip CHECK (hesap_tipi IN ('VADESIZ', 'VADELI', 'DBS', 'POS'))
+    CONSTRAINT chk_banka_hesaplari_tip CHECK (hesap_tipi IN ('VADESIZ', 'VADELI', 'DBS', 'POS')),
+    -- Bileşik FK hedefi: Odemeler, seçilen hesabın ödeyen/alan işletmeye ait olduğunu bu çiftle doğrular
+    CONSTRAINT uq_banka_hesaplari_hesap_isletme UNIQUE (banka_hesap_id, isletme_id)
 );

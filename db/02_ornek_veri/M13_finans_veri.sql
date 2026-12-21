@@ -37,34 +37,42 @@ INSERT INTO Kasalar (sube_id, para_birimi_id, kod, ad, sorumlu_id) VALUES
     (SELECT kullanici_id FROM Kullanicilar ORDER BY kullanici_id LIMIT 1)
 );
 
--- 4. Cek_Senetler (87) — 1 çek (bankalı), 1 senet (bankasız)
-INSERT INTO Cek_Senetler (evrak_tipi, portfoy_no, seri_no, banka_id, kesideci_isletme_id, para_birimi_id,
-                          tutar, duzenleme_tarihi, vade_tarihi) VALUES
+-- 4. Cek_Senetler (87) — 1 çek (bankalı, Anadolu keşideci, Marmara alacaklı), 1 senet (bankasız, Marmara keşideci, Anadolu alacaklı)
+INSERT INTO Cek_Senetler (evrak_tipi, portfoy_no, seri_no, banka_id, kesideci_isletme_id, alacakli_isletme_id,
+                          para_birimi_id, tutar, duzenleme_tarihi, vade_tarihi, durum) VALUES
 (
     'CEK', 'PRT-2027-0001', 'CK-123456',
     (SELECT banka_id FROM Bankalar ORDER BY banka_id LIMIT 1),
     (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1),
+    (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id OFFSET 1 LIMIT 1),
     (SELECT para_birimi_id FROM Para_Birimleri ORDER BY para_birimi_id LIMIT 1),
-    15000.00, '2027-01-05', '2027-02-05'
+    15000.00, '2027-01-05', '2027-02-05', 'PORTFOYDE'
 ),
 (
     'SENET', 'PRT-2027-0002', 'SN-000789',
     NULL,
     (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id OFFSET 1 LIMIT 1),
+    (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1),
     (SELECT para_birimi_id FROM Para_Birimleri ORDER BY para_birimi_id LIMIT 1),
-    8000.00, '2027-01-05', '2027-03-05'
+    8000.00, '2027-01-05', '2027-03-05', 'PORTFOYDE'
 );
 
--- 5. Odemeler (88) — 3 ödeme (havale, çek, iptal edilmiş nakit)
+-- 5. Odemeler (88) — 3 ödeme: havale (iki tarafın banka hesabı), çek (portföydeki çek), iptal edilmiş nakit (Anadolu'nun kasasına)
 INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, para_birimi_id, kur_degeri,
-                      tutar, odeme_tarihi, dekont_no, durum) VALUES
+                      tutar, odeme_tarihi, dekont_no, cek_senet_id, odeyen_kasa_id, odeyen_banka_hesap_id,
+                      alan_kasa_id, alan_banka_hesap_id, durum) VALUES
 (
     'ODM-2027-0001',
     (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1),
     (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id OFFSET 1 LIMIT 1),
     (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'HAVALE_EFT'),
     (SELECT para_birimi_id FROM Para_Birimleri ORDER BY para_birimi_id LIMIT 1),
-    1, 7000.00, '2027-01-08', 'DKT-998877', 'ONAYLANDI'
+    1, 7000.00, '2027-01-08', 'DKT-998877',
+    NULL, NULL,
+    (SELECT banka_hesap_id FROM Banka_Hesaplari WHERE iban = 'TR330006100519786457841326'),
+    NULL,
+    (SELECT banka_hesap_id FROM Banka_Hesaplari WHERE iban = 'TR120006200000112345678901'),
+    'ONAYLANDI'
 ),
 (
     'ODM-2027-0002',
@@ -72,7 +80,10 @@ INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, p
     (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id OFFSET 1 LIMIT 1),
     (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'CEK'),
     (SELECT para_birimi_id FROM Para_Birimleri ORDER BY para_birimi_id LIMIT 1),
-    1, 15000.00, '2027-01-09', NULL, 'ONAYLANDI'
+    1, 15000.00, '2027-01-09', NULL,
+    (SELECT cek_senet_id FROM Cek_Senetler WHERE portfoy_no = 'PRT-2027-0001'),
+    NULL, NULL, NULL, NULL,
+    'ONAYLANDI'
 ),
 (
     'ODM-2027-0003',
@@ -80,7 +91,11 @@ INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, p
     (SELECT isletme_id FROM Isletmeler ORDER BY isletme_id LIMIT 1),
     (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'NAKIT'),
     (SELECT para_birimi_id FROM Para_Birimleri ORDER BY para_birimi_id LIMIT 1),
-    1, 500.00, '2027-01-10', NULL, 'IPTAL'
+    1, 500.00, '2027-01-10', NULL,
+    NULL, NULL, NULL,
+    (SELECT kasa_id FROM Kasalar WHERE kod = 'KASA-001'),
+    NULL,
+    'IPTAL'
 );
 
 -- ============================================================================
