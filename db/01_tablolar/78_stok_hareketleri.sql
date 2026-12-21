@@ -14,12 +14,11 @@ CREATE TABLE Stok_Hareketleri (
     irsaliye_detay_id INT REFERENCES Irsaliye_Detaylari(irsaliye_detay_id),
     transfer_detay_id INT REFERENCES Transfer_Detaylari(transfer_detay_id),
     sayim_detay_id INT REFERENCES Stok_Sayim_Detaylari(sayim_detay_id),
-    uretim_emri_id INT REFERENCES Uretim_Emirleri(uretim_emri_id),
     kullanici_id INT NOT NULL REFERENCES Kullanicilar(kullanici_id),
     islem_tarihi TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT chk_stok_hareketleri_miktar CHECK (miktar > 0),
     CONSTRAINT chk_stok_hareketleri_maliyet CHECK (birim_maliyet >= 0),
-    CONSTRAINT chk_stok_hareketleri_kaynak CHECK (num_nonnulls(irsaliye_detay_id, transfer_detay_id, sayim_detay_id, uretim_emri_id) = 1),
+    CONSTRAINT chk_stok_hareketleri_kaynak CHECK (num_nonnulls(irsaliye_detay_id, transfer_detay_id, sayim_detay_id) = 1),
     CONSTRAINT fk_stok_hareketleri_lot_varyant FOREIGN KEY (lot_id, varyant_id)
         REFERENCES Parti_Lotlar(lot_id, varyant_id)
 );

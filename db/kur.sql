@@ -47,11 +47,6 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- şifre doğrulama (fn_kimlik_dogrul
 \i db/01_tablolar/63_sevkiyatlar.sql
 \i db/01_tablolar/64_irsaliyeler.sql
 \i db/01_tablolar/65_irsaliye_detaylari.sql
-\i db/01_tablolar/69_receteler.sql
-\i db/01_tablolar/70_recete_bilesenleri.sql
-\i db/01_tablolar/71_uretim_emirleri.sql
-\i db/01_tablolar/72_kalite_kontrol_kriterleri.sql
-\i db/01_tablolar/73_kalite_kontrol_kayitlari.sql
 \i db/01_tablolar/74_depo_transferleri.sql
 \i db/01_tablolar/75_transfer_detaylari.sql
 \i db/01_tablolar/76_stok_sayimlari.sql
@@ -79,5 +74,3 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- şifre doğrulama (fn_kimlik_dogrul
 \i db/04_fonksiyon_trigger/fn_efektif_birim_fiyat.sql
 \i db/04_fonksiyon_trigger/trg_kategori_dongu_engel.sql
 \i db/04_fonksiyon_trigger/trg_fiyat_gecmisi.sql
-\i db/04_fonksiyon_trigger/trg_recete_bilesen_kontrol.sql
-\i db/04_fonksiyon_trigger/trg_kalite_sonuc_lot.sql

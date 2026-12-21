@@ -3,7 +3,7 @@
 -- Ön koşul: db/kur.sql, M01_referans_veri.sql, M02_isletme_veri.sql ve M04_katalog_veri.sql yüklenmiş olmalıdır.
 -- Not: Kimlik (PK) sütunlarına değer verilmez, otomatik artar. INSERT sırası FK bağımlılık sırasındadır.
 
--- 1. Hareket_Tipleri (43) — Sözlükteki 10 hareket tipi
+-- 1. Hareket_Tipleri (43) — Sözlükteki 8 hareket tipi
 INSERT INTO Hareket_Tipleri (kod, ad, yon) VALUES
     ('ALIS_GIRIS', 'Alış Mal Kabul Girişi', 1),
     ('SATIS_CIKIS', 'Satış Sevkiyat Çıkışı', -1),
@@ -12,9 +12,7 @@ INSERT INTO Hareket_Tipleri (kod, ad, yon) VALUES
     ('TRANSFER_CIKIS', 'Depolar Arası Transfer Çıkışı', -1),
     ('TRANSFER_GIRIS', 'Depolar Arası Transfer Girişi', 1),
     ('SAYIM_FAZLA', 'Stok Sayım Fazlası Girişi', 1),
-    ('SAYIM_EKSIK', 'Stok Sayım Eksiği Çıkışı', -1),
-    ('URETIM_SARF', 'Üretim Sarf Çıkışı', -1),
-    ('URETIM_GIRIS', 'Üretim Mamul Girişi', 1);
+    ('SAYIM_EKSIK', 'Stok Sayım Eksiği Çıkışı', -1);
 
 -- 2. Depolar (39) — 2 depo (biri ANA, biri SOGUK)
 INSERT INTO Depolar (sube_id, kod, ad, depo_tipi, min_sicaklik_c, max_sicaklik_c) VALUES

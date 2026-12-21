@@ -70,19 +70,19 @@
 -- Deneme 11 (Yo-14): Kaynak belgesi olmayan stok hareketi ekleme
 -- INSERT INTO Stok_Hareketleri (hareket_tipi_id, varyant_id, lokasyon_id, miktar, kullanici_id) VALUES ((SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'ALIS_GIRIS'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'MSK-CER-3K-MAVI'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-GENEL'), 10, (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'));
 -- Hata Mesajı: ERROR: new row for relation "stok_hareketleri" violates check constraint "chk_stok_hareketleri_kaynak"
--- Detay: Failing row contains (4, 1, 3, 1, null, 10.000, null, null, null, null, null, 1, 2026-12-14 22:56:04.246696+03).
--- Tetiklenen Kısıt: chk_stok_hareketleri_kaynak (CHECK num_nonnulls(irsaliye_detay_id, transfer_detay_id, sayim_detay_id, uretim_emri_id) = 1 kısıtı, hiçbiri dolu değil)
+-- Detay: Failing row contains (11, 1, 3, 1, null, 10.000, null, null, null, null, 1, 2026-12-22 02:26:00.373458+03).
+-- Tetiklenen Kısıt: chk_stok_hareketleri_kaynak (CHECK num_nonnulls(irsaliye_detay_id, transfer_detay_id, sayim_detay_id) = 1 kısıtı, hiçbiri dolu değil)
 
 -- Deneme 12 (Yo-14): İki kaynak belgesi (sayım ve irsaliye) aynı anda dolu stok hareketi ekleme
 -- INSERT INTO Stok_Hareketleri (hareket_tipi_id, varyant_id, lokasyon_id, miktar, sayim_detay_id, irsaliye_detay_id, kullanici_id) VALUES ((SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'SATIS_CIKIS'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-S'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101'), 10, (SELECT sayim_detay_id FROM Stok_Sayim_Detaylari ORDER BY sayim_detay_id LIMIT 1), (SELECT irsaliye_detay_id FROM Irsaliye_Detaylari ORDER BY irsaliye_detay_id LIMIT 1), (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'));
 -- Hata Mesajı: ERROR: new row for relation "stok_hareketleri" violates check constraint "chk_stok_hareketleri_kaynak"
--- Detay: Failing row contains (5, 2, 1, 2, null, 10.000, null, 1, null, 1, null, 1, 2026-12-14 22:56:04.25055+03).
+-- Detay: Failing row contains (12, 2, 1, 2, null, 10.000, null, 1, null, 1, 1, 2026-12-22 02:26:00.374091+03).
 -- Tetiklenen Kısıt: chk_stok_hareketleri_kaynak (CHECK num_nonnulls(...) = 1 kısıtı, iki belge dolu)
 
 -- Deneme 13 (Yo-14): Negatif miktarlı hareket (çıkış eksi sayıyla değil, hareket tipiyle yazılır)
 -- INSERT INTO Stok_Hareketleri (hareket_tipi_id, varyant_id, lokasyon_id, miktar, irsaliye_detay_id, kullanici_id) VALUES ((SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'SATIS_CIKIS'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-S'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101'), -500, (SELECT irsaliye_detay_id FROM Irsaliye_Detaylari ORDER BY irsaliye_detay_id LIMIT 1), (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'));
 -- Hata Mesajı: ERROR: new row for relation "stok_hareketleri" violates check constraint "chk_stok_hareketleri_miktar"
--- Detay: Failing row contains (6, 2, 1, 2, null, -500.000, null, 1, null, null, null, 1, 2026-12-14 22:56:04.25236+03).
+-- Detay: Failing row contains (13, 2, 1, 2, null, -500.000, null, 1, null, null, 1, 2026-12-22 02:26:00.374881+03).
 -- Tetiklenen Kısıt: chk_stok_hareketleri_miktar (CHECK miktar > 0 kısıtı)
 
 -- Deneme 14 (Yo-14): Eldiven S hareketine başka ürünün lotunu (LOT-2026-002) bağlama
@@ -94,7 +94,7 @@
 -- Deneme 15 (Yo-14): Negatif birim maliyet
 -- INSERT INTO Stok_Hareketleri (hareket_tipi_id, varyant_id, lokasyon_id, miktar, birim_maliyet, sayim_detay_id, kullanici_id) VALUES ((SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'SAYIM_FAZLA'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'MSK-CER-3K-MAVI'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-GENEL'), 10, -1, (SELECT sayim_detay_id FROM Stok_Sayim_Detaylari ORDER BY sayim_detay_id LIMIT 1), (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'));
 -- Hata Mesajı: ERROR: new row for relation "stok_hareketleri" violates check constraint "chk_stok_hareketleri_maliyet"
--- Detay: Failing row contains (8, 7, 3, 1, null, 10.000, -1.0000, null, null, 1, null, 1, 2026-12-14 22:56:04.254721+03).
+-- Detay: Failing row contains (15, 7, 3, 1, null, 10.000, -1.0000, null, null, 1, 1, 2026-12-22 02:26:00.376198+03).
 -- Tetiklenen Kısıt: chk_stok_hareketleri_maliyet (CHECK birim_maliyet >= 0 kısıtı)
 
 -- Kontrol 2 (Yo-14): Hareketlerden hesaplanan stok (miktar x yon toplamı) M06 verisindeki Stok_Bakiyeleri ile aynı: 1700 - 500 = 1200 ve 40
@@ -106,3 +106,6 @@
 -- SELECT SUM(h.miktar * t.yon) AS net_stok FROM Stok_Hareketleri h JOIN Hareket_Tipleri t ON t.hareket_tipi_id = h.hareket_tipi_id WHERE h.varyant_id = (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'TRM-DIJ-01-STD');
 -- Sonuç: 0.000
 
+-- Kontrol 4 (Sade-55): Üç kaynak belgeden yalnızca biri (transfer kalemi) dolu hareket kabul ediliyor
+-- INSERT INTO Stok_Hareketleri (hareket_tipi_id, varyant_id, lokasyon_id, miktar, transfer_detay_id, kullanici_id) VALUES ((SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'TRANSFER_CIKIS'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'MSK-CER-3K-MAVI'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-GENEL'), 5, (SELECT transfer_detay_id FROM Transfer_Detaylari ORDER BY transfer_detay_id LIMIT 1), (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin')) RETURNING num_nonnulls(irsaliye_detay_id, transfer_detay_id, sayim_detay_id);
+-- Sonuç: 1
