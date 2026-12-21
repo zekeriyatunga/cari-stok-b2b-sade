@@ -1,14 +1,7 @@
--- Modül M12 (Fatura ve İade, Tablo 79 ve 81) Örnek Verileri
+-- Modül M12 (Fatura, Tablo 79) Örnek Verileri
 -- Sahibi: Emin
 -- Ön koşul: db/kur.sql, M01_referans_veri.sql, M02_isletme_veri.sql yüklü olmalı
--- Not: 2 fatura (her ikisi de başlangıçta TASLAK; 80_fatura_detaylari eklenince ONAYLANDI'ya çekilecek) ve 5 iade nedeni eklenir.
-
-INSERT INTO Iade_Nedenleri (kod, ad, kusurlu_mal_mi) VALUES
-    ('HASARLI_URUN', 'Hasarlı veya Kırık Ürün', TRUE),
-    ('YANLIS_SEVK', 'Yanlış Ürün Sevkiyatı', FALSE),
-    ('SKT_YAKIN', 'Son Kullanma Tarihi Geçmiş veya Yakın', TRUE),
-    ('KALITE_REDDI', 'Giriş Kalite Kontrol Reddi', TRUE),
-    ('MUSTERI_VAZGECTI', 'Müşteri Talebiyle İptal / Vazgeçme', FALSE);
+-- Not: 2 fatura (her ikisi de başlangıçta TASLAK; 80_fatura_detaylari eklenince ONAYLANDI'ya çekilecek) eklenir.
 
 INSERT INTO Faturalar (
     fatura_no, ettn, fatura_tipi, senaryo,

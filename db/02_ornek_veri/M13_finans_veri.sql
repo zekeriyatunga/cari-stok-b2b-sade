@@ -84,7 +84,7 @@ INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, p
 );
 
 -- ============================================================================
--- Em-07: Cari_Risk_Limitleri (93) ve Cari_Mutabakatlar (94) Örnek Verileri
+-- Em-07: Cari_Risk_Limitleri (93) Örnek Verileri
 -- ============================================================================
 
 INSERT INTO Cari_Risk_Limitleri (
@@ -107,10 +107,3 @@ INSERT INTO Cari_Risk_Limitleri (
         0.00,
         TRUE
     );
-
-INSERT INTO Cari_Mutabakatlar (
-    alacakli_isletme_id, borclu_isletme_id, donem_yil, donem_ay,
-    tip, karsi_taraf_bakiyesi, karsi_taraf_belge_adedi, durum
-) VALUES
-    (1, 2, 2026, 10, 'CARI', 45250.00, 4, 'MUTABIK'),
-    (1, 2, 2026, 11, 'BA', 68400.50, 6, 'ITIRAZ');

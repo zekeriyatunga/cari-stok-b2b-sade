@@ -1,4 +1,4 @@
--- Modül M12 (Fatura ve İade, Tablo 79 ve 81) Kısıt Doğrulama Testleri
+-- Modül M12 (Fatura, Tablo 79) Kısıt Doğrulama Testleri
 -- Sahibi: Emin
 -- Ön koşul: db/kur.sql, M01-M02 verileri ve M12_fatura_veri.sql yüklenmiş olmalı
 -- Not: Her hatalı INSERT tek tek çalıştırılmış, alınan hata mesajı yorum olarak yazılmıştır.

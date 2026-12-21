@@ -88,22 +88,15 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- şifre doğrulama (fn_kimlik_dogrul
 \i db/01_tablolar/78_stok_hareketleri.sql
 \i db/01_tablolar/79_faturalar.sql
 \i db/01_tablolar/80_fatura_detaylari.sql
-\i db/01_tablolar/81_iade_nedenleri.sql
-\i db/01_tablolar/82_iade_talepleri.sql
-\i db/01_tablolar/83_iade_detaylari.sql
 \i db/01_tablolar/84_odeme_yontemleri.sql
 \i db/01_tablolar/85_banka_hesaplari.sql
 \i db/01_tablolar/86_kasalar.sql
 \i db/01_tablolar/87_cek_senetler.sql
 \i db/01_tablolar/88_odemeler.sql
-\i db/01_tablolar/89_cek_senet_hareketleri.sql
 \i db/01_tablolar/90_odeme_kapatmalari.sql
-\i db/01_tablolar/91_hesap_hareketleri.sql
 \i db/01_tablolar/92_cari_hareketler.sql
 \i db/01_tablolar/93_cari_risk_limitleri.sql
-\i db/01_tablolar/94_cari_mutabakatlar.sql
 \i db/01_tablolar/95_sistem_loglari.sql
-\i db/01_tablolar/96_bildirimler.sql
 
 -- Fonksiyonlar ve tetikleyiciler (tablolardan sonra)
 \i db/04_fonksiyon_trigger/fn_kimlik_dogrula.sql
