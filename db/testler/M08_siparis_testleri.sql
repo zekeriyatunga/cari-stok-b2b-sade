@@ -39,19 +39,7 @@
 -- Detay: DETAIL:  Failing row contains (5, 1, 1, 1, 5.000, -1.00, 0.00, 20.00, f).
 -- Tetiklenen Kısıt: chk_siparis_detaylari_fiyat (CHECK birim_fiyat >= 0)
 
--- Deneme 7 (Zk-M8): Aynı siparişe aynı onay kademesini ikinci kez ekleme
--- INSERT INTO Siparis_Onay_Akislari (siparis_id, kademe, onaylayacak_rol_id) VALUES ((SELECT siparis_id FROM Siparisler WHERE siparis_no = 'SIP-2027-0001'), 2, (SELECT rol_id FROM Roller ORDER BY rol_id LIMIT 1));
--- Hata Mesajı: ERROR: duplicate key value violates unique constraint "uq_siparis_onay_siparis_kademe"
--- Detay: DETAIL:  Key (siparis_id, kademe)=(1, 2) already exists.
--- Tetiklenen Kısıt: uq_siparis_onay_siparis_kademe (UNIQUE (siparis_id, kademe))
-
--- Deneme 8 (Zk-M8): Durumu BEKLIYOR iken onaylayan kullanıcı dolu olan onay kaydı ekleme
--- INSERT INTO Siparis_Onay_Akislari (siparis_id, kademe, onaylayacak_rol_id, onaylayan_id, durum) VALUES ((SELECT siparis_id FROM Siparisler WHERE siparis_no = 'SIP-2027-0001'), 3, (SELECT rol_id FROM Roller ORDER BY rol_id LIMIT 1), (SELECT kullanici_id FROM Kullanicilar ORDER BY kullanici_id LIMIT 1), 'BEKLIYOR');
--- Hata Mesajı: ERROR: new row for relation "siparis_onay_akislari" violates check constraint "chk_siparis_onay_onaylayan"
--- Detay: DETAIL:  Failing row contains (4, 1, 3, 1, 1, BEKLIYOR, null, null).
--- Tetiklenen Kısıt: chk_siparis_onay_onaylayan (CHECK (durum = 'BEKLIYOR') = (onaylayan_id IS NULL))
-
--- Deneme 9 (Zk-M8): Geçersiz durum değeriyle stok rezervasyonu ekleme
+-- Deneme 7 (Zk-M8): Geçersiz durum değeriyle stok rezervasyonu ekleme
 -- INSERT INTO Stok_Rezervasyonlari (siparis_detay_id, lokasyon_id, miktar, durum) VALUES ((SELECT siparis_detay_id FROM Siparis_Detaylari ORDER BY siparis_detay_id LIMIT 1), (SELECT lokasyon_id FROM Depo_Lokasyonlari ORDER BY lokasyon_id LIMIT 1), 10, 'BEKLEMEDE');
 -- Hata Mesajı: ERROR: new row for relation "stok_rezervasyonlari" violates check constraint "chk_stok_rezervasyonlari_durum"
 -- Detay: DETAIL:  Failing row contains (2, 1, 1, null, 10.000, BEKLEMEDE, 2026-12-14 13:52:41.691713+00).
@@ -76,6 +64,6 @@
 -- ROLLBACK;
 -- Sonuç: TASLAK, ONAY_BEKLIYOR, 1
 
--- Deneme 10 (Tur4): app.kullanici_id ayarlanmadan sipariş durumunu değiştirme
+-- Deneme 8 (Tur4): app.kullanici_id ayarlanmadan sipariş durumunu değiştirme
 -- UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAY_BEKLIYOR') WHERE siparis_no = 'SIP-2027-0002';
 -- Hata Mesajı: ERROR: Sipariş durumu değiştirilemedi: app.kullanici_id ayarlanmamış

@@ -1,4 +1,4 @@
--- Modül M3 Örnek Verileri: Roller, Yetkiler ve Kullanıcılar (RBAC)
+-- Modül M3 Örnek Verileri: Roller ve Kullanıcılar (RBAC)
 -- Sahibi: Zekeriya
 -- Ön koşul: db/kur.sql, M01_referans_veri.sql ve M02_isletme_veri.sql yüklenmiş olmalıdır.
 
@@ -13,25 +13,7 @@ INSERT INTO Roller (kod, ad) VALUES
     ('LOJISTIK', 'Lojistik ve Sevkiyat Sorumlusu'),
     ('MUHASEBE', 'Muhasebe Uzmanı');
 
--- 2. Yetkiler (16)
-INSERT INTO Yetkiler (modul, kod, ad) VALUES
-    ('M02', 'isletme.yonet', 'İşletme, şube ve adres tanımlama'),
-    ('M04', 'urun.yonet', 'Ürün kataloğu ve fiyat tanımlama'),
-    ('M08', 'siparis.olustur', 'Sipariş oluşturma'),
-    ('M08', 'siparis.onayla', 'Sipariş onaylama ve stok rezerve etme'),
-    ('M11', 'stok.hareket_yaz', 'Stok giriş/çıkış ve sayım onaylama'),
-    ('M09', 'irsaliye.sevk', 'İrsaliye ve sevkiyat oluşturma'),
-    ('M12', 'fatura.kes', 'Fatura oluşturma ve onaylama'),
-    ('M13', 'odeme.kaydet', 'Tahsilat ve ödeme kaydetme');
-
--- 3. Rol Yetkileri (17)
-INSERT INTO Rol_Yetkileri (rol_id, yetki_id)
-SELECT r.rol_id, y.yetki_id
-FROM Roller r
-CROSS JOIN Yetkiler y
-WHERE r.kod IN ('SUPER_ADMIN', 'FIRMA_YONETICI');
-
--- 4. Kullanıcılar (18) — şifreler yalnızca geliştirme ortamı içindir, gerçek ortamda kullanılmaz
+-- 2. Kullanıcılar (18) — şifreler yalnızca geliştirme ortamı içindir, gerçek ortamda kullanılmaz
 INSERT INTO Kullanicilar (isletme_id, kullanici_adi, email, sifre_hash, ad, soyad, aktif_mi) VALUES
 (
     (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'),
@@ -52,7 +34,7 @@ INSERT INTO Kullanicilar (isletme_id, kullanici_adi, email, sifre_hash, ad, soya
     TRUE
 );
 
--- 5. Kullanıcı Rolleri (19)
+-- 3. Kullanıcı Rolleri (19)
 INSERT INTO Kullanici_Rolleri (kullanici_id, rol_id, atayan_id) VALUES
 (
     (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'),

@@ -6,11 +6,9 @@
 CREATE TABLE Kategoriler (
     kategori_id SERIAL PRIMARY KEY,
     ust_kategori_id INT REFERENCES Kategoriler(kategori_id),
-    sektor_id SMALLINT REFERENCES Sektorler(sektor_id),
     kod VARCHAR(20) NOT NULL UNIQUE,
     ad VARCHAR(100) NOT NULL,
     lot_zorunlu_mu BOOLEAN NOT NULL DEFAULT FALSE,
-    seri_zorunlu_mu BOOLEAN NOT NULL DEFAULT FALSE,
     skt_zorunlu_mu BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT chk_kategoriler_kendi_ustu CHECK (ust_kategori_id <> kategori_id)
 );

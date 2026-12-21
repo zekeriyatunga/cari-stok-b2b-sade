@@ -8,8 +8,8 @@
 INSERT INTO Urunler (tanimlayan_isletme_id, kategori_id, marka_id, temel_birim_id, kdv_vergi_id, urun_kodu, ad, gtip_kodu, urun_tipi) VALUES
     ((SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'), (SELECT kategori_id FROM Kategoriler WHERE kod = 'MED-SARF'), NULL, (SELECT birim_id FROM Birimler WHERE kod = 'ADET'), (SELECT vergi_id FROM Vergi_Tanimlari WHERE kod = 'KDV10'), 'SET-PANSUMAN-01', 'Pansuman Seti (2 eldiven + 1 maske)', NULL, 'SET');
 
-INSERT INTO Urun_Varyantlari (urun_id, muadil_grup_id, para_birimi_id, sku, gtin, varyant_adi, liste_fiyati) VALUES
-    ((SELECT urun_id FROM Urunler WHERE urun_kodu = 'SET-PANSUMAN-01'), NULL, (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 'SET-PANSUMAN-01-STD', NULL, 'Standart', 34.90);
+INSERT INTO Urun_Varyantlari (urun_id, para_birimi_id, sku, gtin, varyant_adi, liste_fiyati) VALUES
+    ((SELECT urun_id FROM Urunler WHERE urun_kodu = 'SET-PANSUMAN-01'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 'SET-PANSUMAN-01-STD', NULL, 'Standart', 34.90);
 
 -- 2. Receteler (69) — 1 reçete
 INSERT INTO Receteler (mamul_varyant_id, kod, versiyon, standart_miktar, aktif_mi) VALUES

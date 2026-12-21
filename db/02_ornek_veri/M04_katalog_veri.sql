@@ -18,28 +18,23 @@ INSERT INTO Vergi_Tanimlari (vergi_tipi, kod, ad) VALUES
     ('KDV', 'KDV20', 'KDV %20'),
     ('TEVKIFAT', 'TEV_7_10', 'KDV Tevkifatı 7/10');
 
--- 3. Muadil_Gruplari (27) — 2 grup
-INSERT INTO Muadil_Gruplari (kod, iliski_tipi, aciklama) VALUES
-    ('MUADIL-NTR-ELD', 'BIREBIR', 'Farklı markaların pudrasız nitril muayene eldivenleri birbirinin yerine kullanılabilir'),
-    ('OEM-FILTRE-HAVA', 'OEM', 'Hava filtresi OEM parça ve yan sanayi muadilleri');
+-- 3. Kategoriler (20) — 2 kök kategori, sonra 3 alt kategori (alt kategoriler kökleri alt sorguyla bulur)
+INSERT INTO Kategoriler (ust_kategori_id, kod, ad, lot_zorunlu_mu, skt_zorunlu_mu) VALUES
+    (NULL, 'MEDIKAL', 'Medikal Ürünler', FALSE, FALSE),
+    (NULL, 'GIDA', 'Gıda Ürünleri', FALSE, FALSE);
 
--- 4. Kategoriler (20) — 2 kök kategori, sonra 3 alt kategori (alt kategoriler kökleri alt sorguyla bulur)
-INSERT INTO Kategoriler (ust_kategori_id, sektor_id, kod, ad, lot_zorunlu_mu, seri_zorunlu_mu, skt_zorunlu_mu) VALUES
-    (NULL, (SELECT sektor_id FROM Sektorler WHERE kod = 'MEDIKAL'), 'MEDIKAL', 'Medikal Ürünler', FALSE, FALSE, FALSE),
-    (NULL, (SELECT sektor_id FROM Sektorler WHERE kod = 'GIDA'), 'GIDA', 'Gıda Ürünleri', FALSE, FALSE, FALSE);
+INSERT INTO Kategoriler (ust_kategori_id, kod, ad, lot_zorunlu_mu, skt_zorunlu_mu) VALUES
+    ((SELECT kategori_id FROM Kategoriler WHERE kod = 'MEDIKAL'), 'MED-SARF', 'Tek Kullanımlık Sarf Malzemeleri', TRUE, TRUE),
+    ((SELECT kategori_id FROM Kategoriler WHERE kod = 'MEDIKAL'), 'MED-CIHAZ', 'Medikal Cihazlar', FALSE, FALSE),
+    ((SELECT kategori_id FROM Kategoriler WHERE kod = 'GIDA'), 'GIDA-ICECEK', 'İçecekler', TRUE, TRUE);
 
-INSERT INTO Kategoriler (ust_kategori_id, sektor_id, kod, ad, lot_zorunlu_mu, seri_zorunlu_mu, skt_zorunlu_mu) VALUES
-    ((SELECT kategori_id FROM Kategoriler WHERE kod = 'MEDIKAL'), (SELECT sektor_id FROM Sektorler WHERE kod = 'MEDIKAL'), 'MED-SARF', 'Tek Kullanımlık Sarf Malzemeleri', TRUE, FALSE, TRUE),
-    ((SELECT kategori_id FROM Kategoriler WHERE kod = 'MEDIKAL'), (SELECT sektor_id FROM Sektorler WHERE kod = 'MEDIKAL'), 'MED-CIHAZ', 'Medikal Cihazlar', FALSE, TRUE, FALSE),
-    ((SELECT kategori_id FROM Kategoriler WHERE kod = 'GIDA'), (SELECT sektor_id FROM Sektorler WHERE kod = 'GIDA'), 'GIDA-ICECEK', 'İçecekler', TRUE, FALSE, TRUE);
-
--- 5. Markalar (21) — 3 marka
+-- 4. Markalar (21) — 3 marka
 INSERT INTO Markalar (kod, ad, mensei_ulke_id) VALUES
     ('BEYBI', 'Beybi', (SELECT ulke_id FROM Ulkeler WHERE iso_kodu = 'TR')),
     ('HARTMANN', 'Hartmann', (SELECT ulke_id FROM Ulkeler WHERE iso_kodu = 'DE')),
     ('3M', '3M', (SELECT ulke_id FROM Ulkeler WHERE iso_kodu = 'US'));
 
--- 6. Urunler (25) — 3 ürün, hepsini Anadolu Tedarik tanımlıyor (termometrede marka boş bırakıldı)
+-- 5. Urunler (25) — 3 ürün, hepsini Anadolu Tedarik tanımlıyor (termometrede marka boş bırakıldı)
 INSERT INTO Urunler (tanimlayan_isletme_id, kategori_id, marka_id, temel_birim_id, kdv_vergi_id, urun_kodu, ad, gtip_kodu, urun_tipi) VALUES
 (
     (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'),
@@ -66,19 +61,19 @@ INSERT INTO Urunler (tanimlayan_isletme_id, kategori_id, marka_id, temel_birim_i
     'TRM-DIJ-01', 'Dijital Ateş Ölçer', '902519', 'TICARI'
 );
 
--- 7. Urun_Birim_Donusumleri (26) — 2 koli dönüşümü (1 koli eldiven = 1000 adet, 1 koli maske = 2000 adet)
+-- 6. Urun_Birim_Donusumleri (26) — 2 koli dönüşümü (1 koli eldiven = 1000 adet, 1 koli maske = 2000 adet)
 INSERT INTO Urun_Birim_Donusumleri (urun_id, birim_id, carpan, barkod, agirlik_kg, hacim_desi) VALUES
     ((SELECT urun_id FROM Urunler WHERE urun_kodu = 'ELD-NTR-001'), (SELECT birim_id FROM Birimler WHERE kod = 'KOLI'), 1000, '8691234500011', 6.500, 60.000),
     ((SELECT urun_id FROM Urunler WHERE urun_kodu = 'MSK-CER-3K'), (SELECT birim_id FROM Birimler WHERE kod = 'KOLI'), 2000, '8691234500028', 4.200, 48.000);
 
--- 8. Urun_Varyantlari (28) — eldivende 2 beden, diğerlerinde 1 varyant (fiyatlar TRY, temel birim başına)
-INSERT INTO Urun_Varyantlari (urun_id, muadil_grup_id, para_birimi_id, sku, gtin, varyant_adi, liste_fiyati) VALUES
-    ((SELECT urun_id FROM Urunler WHERE urun_kodu = 'ELD-NTR-001'), (SELECT grup_id FROM Muadil_Gruplari WHERE kod = 'MUADIL-NTR-ELD'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 'ELD-NTR-001-S', '08691234500110', 'S Beden', 14.50),
-    ((SELECT urun_id FROM Urunler WHERE urun_kodu = 'ELD-NTR-001'), (SELECT grup_id FROM Muadil_Gruplari WHERE kod = 'MUADIL-NTR-ELD'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 'ELD-NTR-001-M', '08691234500127', 'M Beden', 14.50),
-    ((SELECT urun_id FROM Urunler WHERE urun_kodu = 'MSK-CER-3K'), NULL, (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 'MSK-CER-3K-MAVI', NULL, 'Mavi', 3.25),
-    ((SELECT urun_id FROM Urunler WHERE urun_kodu = 'TRM-DIJ-01'), NULL, (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 'TRM-DIJ-01-STD', '08691234500134', 'Standart', 185.00);
+-- 7. Urun_Varyantlari (28) — eldivende 2 beden, diğerlerinde 1 varyant (fiyatlar TRY, temel birim başına)
+INSERT INTO Urun_Varyantlari (urun_id, para_birimi_id, sku, gtin, varyant_adi, liste_fiyati) VALUES
+    ((SELECT urun_id FROM Urunler WHERE urun_kodu = 'ELD-NTR-001'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 'ELD-NTR-001-S', '08691234500110', 'S Beden', 14.50),
+    ((SELECT urun_id FROM Urunler WHERE urun_kodu = 'ELD-NTR-001'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 'ELD-NTR-001-M', '08691234500127', 'M Beden', 14.50),
+    ((SELECT urun_id FROM Urunler WHERE urun_kodu = 'MSK-CER-3K'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 'MSK-CER-3K-MAVI', NULL, 'Mavi', 3.25),
+    ((SELECT urun_id FROM Urunler WHERE urun_kodu = 'TRM-DIJ-01'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 'TRM-DIJ-01-STD', '08691234500134', 'Standart', 185.00);
 
--- 9. Vergi_Oran_Donemleri (24) — KDV %20 ve %10 için art arda iki dönem (ikincisi süresiz), diğerleri tek dönem
+-- 8. Vergi_Oran_Donemleri (24) — KDV %20 ve %10 için art arda iki dönem (ikincisi süresiz), diğerleri tek dönem
 INSERT INTO Vergi_Oran_Donemleri (vergi_id, oran_yuzde, baslangic, bitis) VALUES
     ((SELECT vergi_id FROM Vergi_Tanimlari WHERE kod = 'KDV20'), 18.00, '2018-01-01', '2023-07-09'),
     ((SELECT vergi_id FROM Vergi_Tanimlari WHERE kod = 'KDV20'), 20.00, '2023-07-10', NULL),
@@ -87,25 +82,20 @@ INSERT INTO Vergi_Oran_Donemleri (vergi_id, oran_yuzde, baslangic, bitis) VALUES
     ((SELECT vergi_id FROM Vergi_Tanimlari WHERE kod = 'KDV1'), 1.00, '2018-01-01', NULL),
     ((SELECT vergi_id FROM Vergi_Tanimlari WHERE kod = 'TEV_7_10'), 70.00, '2018-01-01', NULL);
 
--- 10. Ozellik_Tanimlari (29) — 3 özellik (metin, mantıksal, sayı)
+-- 9. Ozellik_Tanimlari (29) — 3 özellik (metin, mantıksal, sayı)
 INSERT INTO Ozellik_Tanimlari (kategori_id, kod, ad, veri_tipi, birim_etiketi, zorunlu_mu) VALUES
     ((SELECT kategori_id FROM Kategoriler WHERE kod = 'MED-SARF'), 'BEDEN', 'Beden', 'METIN', NULL, TRUE),
     ((SELECT kategori_id FROM Kategoriler WHERE kod = 'MED-SARF'), 'STERIL_MI', 'Steril mi', 'MANTIKSAL', NULL, FALSE),
     ((SELECT kategori_id FROM Kategoriler WHERE kod = 'MED-CIHAZ'), 'OLCUM_UST_SINIR', 'Ölçüm üst sınırı', 'SAYI', '°C', FALSE);
 
--- 11. Varyant_Ozellik_Degerleri (30) — 4 değer, her satırda yalnızca bir değer sütunu dolu
+-- 10. Varyant_Ozellik_Degerleri (30) — 4 değer, her satırda yalnızca bir değer sütunu dolu
 INSERT INTO Varyant_Ozellik_Degerleri (varyant_id, ozellik_id, deger_metin, deger_sayi, deger_tarih, deger_mantiksal) VALUES
     ((SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-S'), (SELECT ozellik_id FROM Ozellik_Tanimlari WHERE kod = 'BEDEN'), 'S', NULL, NULL, NULL),
     ((SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-M'), (SELECT ozellik_id FROM Ozellik_Tanimlari WHERE kod = 'BEDEN'), 'M', NULL, NULL, NULL),
     ((SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-S'), (SELECT ozellik_id FROM Ozellik_Tanimlari WHERE kod = 'STERIL_MI'), NULL, NULL, NULL, FALSE),
     ((SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'TRM-DIJ-01-STD'), (SELECT ozellik_id FROM Ozellik_Tanimlari WHERE kod = 'OLCUM_UST_SINIR'), NULL, 42.9, NULL, NULL);
 
--- 12. Urun_Belgeleri (31) — 2 belge (ÜTS kaydının bitiş tarihi yok)
-INSERT INTO Urun_Belgeleri (urun_id, belge_tipi, belge_no, veren_kurum, gecerlilik_baslangic, gecerlilik_bitis, sevk_icin_zorunlu_mu) VALUES
-    ((SELECT urun_id FROM Urunler WHERE urun_kodu = 'ELD-NTR-001'), 'CE', 'CE-0197-2024-01157', 'TÜV Rheinland', '2024-03-01', '2029-02-28', TRUE),
-    ((SELECT urun_id FROM Urunler WHERE urun_kodu = 'MSK-CER-3K'), 'UTS', 'UTS-2024-00987654', 'TİTCK', '2024-01-15', NULL, TRUE);
-
--- 13. Urun_Fiyat_Gecmisi (32) — 2 fiyat değişikliği (ileride tetikleyici yazacak, şimdilik elle)
+-- 11. Urun_Fiyat_Gecmisi (32) — 2 fiyat değişikliği (ileride tetikleyici yazacak, şimdilik elle)
 INSERT INTO Urun_Fiyat_Gecmisi (varyant_id, eski_fiyat, yeni_fiyat, degistiren_id, degisim_tarihi) VALUES
     ((SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-S'), 12.90, 14.50, (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'), '2026-11-01 09:30:00+03'),
     ((SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'MSK-CER-3K-MAVI'), 2.95, 3.25, NULL, '2026-12-01 10:00:00+03');

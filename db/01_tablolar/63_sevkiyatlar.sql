@@ -6,8 +6,9 @@
 CREATE TABLE Sevkiyatlar (
     sevkiyat_id SERIAL PRIMARY KEY,
     tasiyici_isletme_id INT NOT NULL REFERENCES Isletmeler(isletme_id),
-    arac_id INT REFERENCES Araclar(arac_id),
-    sofor_id INT REFERENCES Soforler(sofor_id),
+    -- Araç ve şoför ayrı tablo tutulmaz; sevkiyat anındaki plaka ve şoför adı yazılır
+    plaka VARCHAR(12),
+    sofor_ad_soyad VARCHAR(120),
     takip_no VARCHAR(50),
     cikis_tarihi TIMESTAMPTZ,
     teslim_tarihi TIMESTAMPTZ,

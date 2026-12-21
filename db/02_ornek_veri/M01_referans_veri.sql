@@ -58,11 +58,3 @@ INSERT INTO Vergi_Daireleri (il_id, daire_kodu, ad) VALUES
     ((SELECT il_id FROM Iller WHERE plaka_kodu = '06'), '006253', 'Çankaya Vergi Dairesi'),
     ((SELECT il_id FROM Iller WHERE plaka_kodu = '35'), '035259', 'Kordon Vergi Dairesi'),
     ((SELECT il_id FROM Iller WHERE plaka_kodu = '16'), '016251', 'Nilüfer Vergi Dairesi');
-
--- 8. Sektorler (08) — 5 sektör (medikal, gıda, otomotiv, yapı, tekstil)
-INSERT INTO Sektorler (kod, ad, nace_kodu) VALUES
-    ('MEDIKAL', 'Medikal ve Sağlık Ürünleri', '46.46'),
-    ('GIDA', 'Gıda ve İçecek Toptan Ticareti', '46.39'),
-    ('OTOMOTIV', 'Otomotiv ve Yedek Parça', '45.31'),
-    ('YAPI', 'İnşaat ve Yapı Malzemeleri', '46.73'),
-    ('TEKSTIL', 'Tekstil ve Hazır Giyim', '46.41');

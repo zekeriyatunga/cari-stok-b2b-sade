@@ -93,24 +93,7 @@ INSERT INTO Siparis_Durum_Tarihcesi (siparis_id, eski_durum_id, yeni_durum_id, k
     (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin')
 );
 
--- 5. Siparis_Onay_Akislari (59) — 1. kademe onaylanmış, 2. kademe bekliyor
-INSERT INTO Siparis_Onay_Akislari (siparis_id, kademe, onaylayacak_rol_id, onaylayan_id, durum, islem_tarihi) VALUES
-(
-    (SELECT siparis_id FROM Siparisler WHERE siparis_no = 'SIP-2027-0001'),
-    1,
-    (SELECT rol_id FROM Roller ORDER BY rol_id LIMIT 1),
-    (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'),
-    'ONAY', now()
-),
-(
-    (SELECT siparis_id FROM Siparisler WHERE siparis_no = 'SIP-2027-0001'),
-    2,
-    (SELECT rol_id FROM Roller ORDER BY rol_id OFFSET 1 LIMIT 1),
-    NULL,
-    'BEKLIYOR', NULL
-);
-
--- 6. Stok_Rezervasyonlari (60) — onaylanan siparişin 1. kalemi için aktif rezervasyon
+-- 5. Stok_Rezervasyonlari (60) — onaylanan siparişin 1. kalemi için aktif rezervasyon
 INSERT INTO Stok_Rezervasyonlari (siparis_detay_id, lokasyon_id, lot_id, miktar, durum) VALUES
 (
     (SELECT sd.siparis_detay_id FROM Siparis_Detaylari sd

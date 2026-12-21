@@ -57,67 +57,37 @@
 -- Detay: Key (barkod)=(LOC-MRK-A010101) already exists.
 -- Tetiklenen Kısıt: depo_lokasyonlari_barkod_key (UNIQUE kısıtı)
 
--- Deneme 10 (Bu-04): Depo_Urun_Parametreleri için max_stok değerini min_stok değerinden küçük girme
--- INSERT INTO Depo_Urun_Parametreleri (depo_id, varyant_id, min_stok, max_stok) VALUES ((SELECT depo_id FROM Depolar WHERE kod = 'DEP-MRK-01'), (SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id OFFSET 2 LIMIT 1), 100.000, 50.000);
--- Hata Mesajı: ERROR: new row for relation "depo_urun_parametreleri" violates check constraint "chk_depo_urun_parametreleri_max_stok"
--- Detay: Failing row contains (1, 3, 100.000, 50.000, null).
--- Tetiklenen Kısıt: chk_depo_urun_parametreleri_max_stok (CHECK max_stok >= min_stok kısıtı)
-
--- Deneme 11 (Bu-05): Parti_Lotlar için aynı üründe aynı lot numarasını ikinci kez ekleme
+-- Deneme 10 (Bu-05): Parti_Lotlar için aynı üründe aynı lot numarasını ikinci kez ekleme
 -- INSERT INTO Parti_Lotlar (varyant_id, lot_no) VALUES ((SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id LIMIT 1), 'LOT-2026-001');
 -- Hata Mesajı: ERROR: duplicate key value violates unique constraint "uq_parti_lotlar_varyant_lot"
 -- Detay: Key (varyant_id, lot_no)=(1, LOT-2026-001) already exists.
 -- Tetiklenen Kısıt: uq_parti_lotlar_varyant_lot (UNIQUE(varyant_id, lot_no) tablo kısıtı)
 
--- Deneme 12 (Bu-05): Parti_Lotlar için son kullanma tarihini üretim tarihinden önce girme
+-- Deneme 11 (Bu-05): Parti_Lotlar için son kullanma tarihini üretim tarihinden önce girme
 -- INSERT INTO Parti_Lotlar (varyant_id, lot_no, uretim_tarihi, son_kullanma_tarihi) VALUES ((SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id LIMIT 1), 'LOT-HATA-TARIH', '2026-06-01', '2026-05-01');
 -- Hata Mesajı: ERROR: new row for relation "parti_lotlar" violates check constraint "chk_parti_lotlar_tarih"
 -- Detay: Failing row contains (5, 1, null, LOT-HATA-TARIH, 2026-06-01, 2026-05-01, KARANTINA).
 -- Tetiklenen Kısıt: chk_parti_lotlar_tarih (CHECK son_kullanma_tarihi > uretim_tarihi kısıtı)
 
--- Deneme 13 (Bu-05): Parti_Lotlar için geçersiz kalite_durumu girme
+-- Deneme 12 (Bu-05): Parti_Lotlar için geçersiz kalite_durumu girme
 -- INSERT INTO Parti_Lotlar (varyant_id, lot_no, kalite_durumu) VALUES ((SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id LIMIT 1), 'LOT-HATA-KALITE', 'BEKLEMEDE');
 -- Hata Mesajı: ERROR: new row for relation "parti_lotlar" violates check constraint "chk_parti_lotlar_kalite"
 -- Detay: Failing row contains (6, 1, null, LOT-HATA-KALITE, null, null, BEKLEMEDE).
 -- Tetiklenen Kısıt: chk_parti_lotlar_kalite (CHECK kalite_durumu IN ('KARANTINA', 'ONAYLI', 'RED') kısıtı)
 
--- Deneme 14 (Bu-06): Seri_Numaralari için STOKTA olup lokasyonu boş kayıt ekleme
--- INSERT INTO Seri_Numaralari (varyant_id, seri_no, mevcut_lokasyon_id, durum) VALUES ((SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id LIMIT 1), 'SERI-HATA-1', NULL, 'STOKTA');
--- Hata Mesajı: ERROR: new row for relation "seri_numaralari" violates check constraint "chk_seri_numaralari_stok_lokasyon"
--- Detay: Failing row contains (4, 1, null, SERI-HATA-1, null, null, STOKTA, null).
--- Tetiklenen Kısıt: chk_seri_numaralari_stok_lokasyon (CHECK (durum = 'STOKTA') = (mevcut_lokasyon_id IS NOT NULL) kısıtı)
-
--- Deneme 15 (Bu-06): Seri_Numaralari için SATILDI olup lokasyonu dolu kayıt ekleme
--- INSERT INTO Seri_Numaralari (varyant_id, seri_no, mevcut_lokasyon_id, durum) VALUES ((SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id LIMIT 1), 'SERI-HATA-2', (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101'), 'SATILDI');
--- Hata Mesajı: ERROR: new row for relation "seri_numaralari" violates check constraint "chk_seri_numaralari_stok_lokasyon"
--- Detay: Failing row contains (5, 1, null, SERI-HATA-2, null, 2, SATILDI, null).
--- Tetiklenen Kısıt: chk_seri_numaralari_stok_lokasyon (CHECK (durum = 'STOKTA') = (mevcut_lokasyon_id IS NOT NULL) kısıtı)
-
--- Deneme 16 (Bu-06): Seri_Numaralari için başka ürünün lotuna bağlanan kayıt ekleme
--- INSERT INTO Seri_Numaralari (varyant_id, lot_id, seri_no, mevcut_lokasyon_id, durum) VALUES ((SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id LIMIT 1), (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-002'), 'SERI-HATA-3', (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101'), 'STOKTA');
--- Hata Mesajı: ERROR: insert or update on table "seri_numaralari" violates foreign key constraint "fk_seri_numaralari_lot_varyant"
--- Detay: Key (lot_id, varyant_id)=(2, 1) is not present in table "parti_lotlar".
--- Tetiklenen Kısıt: fk_seri_numaralari_lot_varyant (FOREIGN KEY (lot_id, varyant_id) bileşik FK kısıtı)
-
--- Deneme 17 (Bu-06): Seri_Numaralari için aynı uts_no değerini ikinci kez ekleme
--- INSERT INTO Seri_Numaralari (varyant_id, seri_no, uts_no, mevcut_lokasyon_id, durum) VALUES ((SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id LIMIT 1), 'SERI-HATA-4', 'UTS-8691234500001', (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101'), 'STOKTA');
--- Hata Mesajı: ERROR: duplicate key value violates unique constraint "seri_numaralari_uts_no_key"
--- Detay: Key (uts_no)=(UTS-8691234500001) already exists.
--- Tetiklenen Kısıt: seri_numaralari_uts_no_key (UNIQUE kısıtı)
-
--- Deneme 18 (Bu-07): Stok_Bakiyeleri için rezerve miktarı fiziksel miktarı aşan kayıt ekleme
+-- Deneme 13 (Bu-07): Stok_Bakiyeleri için rezerve miktarı fiziksel miktarı aşan kayıt ekleme
 -- INSERT INTO Stok_Bakiyeleri (varyant_id, lokasyon_id, lot_id, fiziksel_miktar, rezerve_miktar) VALUES ((SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id OFFSET 2 LIMIT 1), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-GENEL'), NULL, 10.000, 15.000);
 -- Hata Mesajı: ERROR: new row for relation "stok_bakiyeleri" violates check constraint "chk_stok_bakiyeleri_rezerve_fiziksel"
 -- Detay: Failing row contains (4, 3, 1, null, 10.000, 15.000, -5.000).
 -- Tetiklenen Kısıt: chk_stok_bakiyeleri_rezerve_fiziksel (CHECK rezerve_miktar <= fiziksel_miktar kısıtı)
 
--- Deneme 19 (Bu-07): Stok_Bakiyeleri için aynı ürün-lokasyon-lotsuz kombinasyonunu ikinci kez ekleme
+-- Deneme 14 (Bu-07): Stok_Bakiyeleri için aynı ürün-lokasyon-lotsuz kombinasyonunu ikinci kez ekleme
 -- INSERT INTO Stok_Bakiyeleri (varyant_id, lokasyon_id, lot_id, fiziksel_miktar, rezerve_miktar) VALUES ((SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id OFFSET 3 LIMIT 1), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010201'), NULL, 20.000, 0.000);
 -- Hata Mesajı: ERROR: duplicate key value violates unique constraint "uq_stok_bakiyeleri_varyant_lokasyon_lot"
 -- Detay: Key (varyant_id, lokasyon_id, lot_id)=(4, 3, null) already exists.
 -- Tetiklenen Kısıt: uq_stok_bakiyeleri_varyant_lokasyon_lot (UNIQUE NULLS NOT DISTINCT kısıtı)
 
--- Deneme 20 (Bu-07): Stok_Bakiyeleri için kullanilabilir_miktar sütununa elle değer yazma
+-- Deneme 15 (Bu-07): Stok_Bakiyeleri için kullanilabilir_miktar sütununa elle değer yazma
 -- INSERT INTO Stok_Bakiyeleri (varyant_id, lokasyon_id, lot_id, fiziksel_miktar, rezerve_miktar, kullanilabilir_miktar) VALUES ((SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id OFFSET 2 LIMIT 1), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-SOG-GENEL'), NULL, 50.000, 10.000, 40.000);
 -- Hata Mesajı: ERROR: cannot insert a non-DEFAULT value into column "kullanilabilir_miktar"
 -- Detay: Column "kullanilabilir_miktar" is a generated column.

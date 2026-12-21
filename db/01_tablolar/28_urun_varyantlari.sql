@@ -6,7 +6,6 @@
 CREATE TABLE Urun_Varyantlari (
     varyant_id SERIAL PRIMARY KEY,
     urun_id INT NOT NULL REFERENCES Urunler(urun_id),
-    muadil_grup_id INT REFERENCES Muadil_Gruplari(grup_id),
     para_birimi_id SMALLINT NOT NULL REFERENCES Para_Birimleri(para_birimi_id),
     sku VARCHAR(50) NOT NULL UNIQUE,
     gtin VARCHAR(14) UNIQUE,

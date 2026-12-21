@@ -91,24 +91,7 @@ INSERT INTO Depo_Lokasyonlari (bolge_id, koridor, raf, kat, goz, barkod, aktif_m
     'S', '01', '01', '01', 'LOC-SOG-S010101', TRUE
 );
 
--- 5. Depo_Urun_Parametreleri (42) — 2 depo-ürün kritik stok parametresi
-INSERT INTO Depo_Urun_Parametreleri (depo_id, varyant_id, min_stok, max_stok, yeniden_siparis_miktari) VALUES
-(
-    (SELECT depo_id FROM Depolar WHERE kod = 'DEP-MRK-01'),
-    (SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id LIMIT 1),
-    100.000,
-    2000.000,
-    500.000
-),
-(
-    (SELECT depo_id FROM Depolar WHERE kod = 'DEP-SOG-01'),
-    (SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id OFFSET 1 LIMIT 1),
-    50.000,
-    NULL,
-    200.000
-);
-
--- 6. Parti_Lotlar (44) — 3 lot (ONAYLI, KARANTINA, RED)
+-- 5. Parti_Lotlar (44) — 3 lot (ONAYLI, KARANTINA, RED)
 INSERT INTO Parti_Lotlar (varyant_id, tedarikci_isletme_id, lot_no, uretim_tarihi, son_kullanma_tarihi, kalite_durumu) VALUES
 (
     (SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id LIMIT 1),
@@ -135,51 +118,7 @@ INSERT INTO Parti_Lotlar (varyant_id, tedarikci_isletme_id, lot_no, uretim_tarih
     'RED'
 );
 
--- 7. Seri_Numaralari (45) — 3 seri numarası (ikisi STOKTA lokasyonlu, biri SATILDI lokasyonsuz)
-INSERT INTO Seri_Numaralari (varyant_id, lot_id, seri_no, uts_no, mevcut_lokasyon_id, durum, garanti_bitis) VALUES
-(
-    (SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id LIMIT 1),
-    (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-001'),
-    'SERI-2026-0001',
-    'UTS-8691234500001',
-    (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101'),
-    'STOKTA',
-    '2028-01-10'
-),
-(
-    (SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id OFFSET 1 LIMIT 1),
-    (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-002'),
-    'SERI-2026-0002',
-    'UTS-8691234500002',
-    (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-SOG-S010101'),
-    'STOKTA',
-    '2028-06-01'
-),
-(
-    (SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id OFFSET 3 LIMIT 1),
-    NULL,
-    'SERI-2026-0003',
-    NULL,
-    NULL,
-    'SATILDI',
-    '2028-12-01'
-);
-
--- 8. Garanti_Servis_Kayitlari (46) — 1 garanti servis kaydı
-INSERT INTO Garanti_Servis_Kayitlari (
-    seri_id, basvuran_isletme_id, kayit_no, ariza_tanimi, garanti_kapsaminda_mi, servis_ucreti, durum
-) VALUES
-(
-    (SELECT seri_id FROM Seri_Numaralari WHERE seri_no = 'SERI-2026-0003'),
-    (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210'),
-    'SRV-2026-0001',
-    'Dijital ekran kalibrasyon sapması bildirildi.',
-    TRUE,
-    0.00,
-    'ONARIMDA'
-);
-
--- 9. Stok_Bakiyeleri (47) — 3 bakiye kaydı (biri lotsuz; kullanilabilir_miktar otomatik hesaplanır)
+-- 6. Stok_Bakiyeleri (47) — 3 bakiye kaydı (biri lotsuz; kullanilabilir_miktar otomatik hesaplanır)
 INSERT INTO Stok_Bakiyeleri (varyant_id, lokasyon_id, lot_id, fiziksel_miktar, rezerve_miktar) VALUES
 (
     (SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id LIMIT 1),

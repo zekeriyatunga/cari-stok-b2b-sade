@@ -61,9 +61,3 @@
 -- Hata Mesajı: ERROR: duplicate key value violates unique constraint "uq_iller_ulke_ad"
 -- Detay: DETAIL:  Key (ulke_id, ad)=(1, İstanbul) already exists.
 -- Tetiklenen Kısıt: uq_iller_ulke_ad (UNIQUE (ulke_id, ad))
-
--- Deneme 11 (Em-02): Aynı kod ile ikinci sektör ekleme
--- INSERT INTO Sektorler (kod, ad) VALUES ((SELECT kod FROM Sektorler ORDER BY sektor_id LIMIT 1), 'Mükerrer Sektör');
--- Hata Mesajı: ERROR: duplicate key value violates unique constraint "sektorler_kod_key"
--- Detay: DETAIL:  Key (kod)=(MEDIKAL) already exists.
--- Tetiklenen Kısıt: sektorler_kod_key (UNIQUE kısıtı)
