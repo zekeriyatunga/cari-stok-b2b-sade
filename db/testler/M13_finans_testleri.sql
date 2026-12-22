@@ -135,3 +135,80 @@
 -- Kontrol 2 (Sade-55): Senetle yapılan ödeme kabul ediliyor (senedin yöntemi uyumlu)
 -- INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, para_birimi_id, tutar, odeme_tarihi, cek_senet_id) VALUES ('ODM-2027-0098', (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210'), (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'), (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'SENET'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 8000.00, '2027-01-12', (SELECT cek_senet_id FROM Cek_Senetler WHERE portfoy_no = 'PRT-2027-0002')) RETURNING odeme_no, cek_senet_id;
 -- Sonuç: (ODM-2027-0098, 2)
+
+
+-- =====================================================================
+-- Tablo 92: Cari_Hareketler Hatalı Giriş Testleri (Em-10)
+-- Not: Her sorgu tek tek çalıştırılıp PostgreSQL'in gerçek hata metni
+--      yorum satırı olarak altına yapıştırılır.
+-- =====================================================================
+
+-- Test 1: Alacaklı ve borçlu aynı işletme (chk_cari_hareketler_taraflar_farkli beklenir)
+INSERT INTO Cari_Hareketler (
+    alacakli_isletme_id, borclu_isletme_id, para_birimi_id, borc_tutari, alacak_tutari
+) VALUES (
+    1, 1, (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 100.00, 0.00
+);
+
+-- Test 2: Hem borç hem alacak dolu (chk_cari_hareketler_borc_veya_alacak beklenir)
+INSERT INTO Cari_Hareketler (
+    alacakli_isletme_id, borclu_isletme_id, para_birimi_id, borc_tutari, alacak_tutari
+) VALUES (
+    1, 2, (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 100.00, 50.00
+);
+
+-- Test 3: Hem fatura_id hem odeme_id dolu (chk_cari_hareketler_tek_belge beklenir)
+INSERT INTO Cari_Hareketler (
+    alacakli_isletme_id, borclu_isletme_id, fatura_id, odeme_id, para_birimi_id, borc_tutari, alacak_tutari
+) VALUES (
+    1, 2,
+    (SELECT fatura_id FROM Faturalar ORDER BY fatura_id LIMIT 1),
+    (SELECT odeme_id FROM Odemeler ORDER BY odeme_id LIMIT 1),
+    (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'),
+    100.00, 0.00
+);
+
+-- Test 4: Negatif kur değeri (chk_cari_hareketler_kur_degeri beklenir)
+INSERT INTO Cari_Hareketler (
+    alacakli_isletme_id, borclu_isletme_id, para_birimi_id, borc_tutari, alacak_tutari, kur_degeri
+) VALUES (
+    1, 2, (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 100.00, 0.00, -1.0000
+);
+
+-- Test 5a (önce geçerli kayıt): Aynı fatura için ilk kayıt
+INSERT INTO Cari_Hareketler (
+    alacakli_isletme_id, borclu_isletme_id, fatura_id, ters_kayit_mi, para_birimi_id, borc_tutari, alacak_tutari
+) VALUES (
+    1, 2,
+    (SELECT fatura_id FROM Faturalar ORDER BY fatura_id LIMIT 1),
+    FALSE,
+    (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'),
+    500.00, 0.00
+);
+
+-- Test 5b: Aynı fatura ve aynı ters_kayit_mi ikinci kez (uq_cari_hareketler_fatura_ters beklenir)
+INSERT INTO Cari_Hareketler (
+    alacakli_isletme_id, borclu_isletme_id, fatura_id, ters_kayit_mi, para_birimi_id, borc_tutari, alacak_tutari
+) VALUES (
+    1, 2,
+    (SELECT fatura_id FROM Faturalar ORDER BY fatura_id LIMIT 1),
+    FALSE,
+    (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'),
+    500.00, 0.00
+);
+
+-- Test 1 çıktısı:
+-- ERROR:  new row for relation "cari_hareketler" violates check constraint "chk_cari_hareketler_taraflar_farkli"
+
+-- Test 2 çıktısı:
+-- ERROR:  new row for relation "cari_hareketler" violates check constraint "chk_cari_hareketler_borc_veya_alacak"
+
+-- Test 3 çıktısı:
+-- ERROR:  new row for relation "cari_hareketler" violates check constraint "chk_cari_hareketler_tek_belge"
+
+-- Test 4 çıktısı:
+-- ERROR:  new row for relation "cari_hareketler" violates check constraint "chk_cari_hareketler_kur_degeri"
+
+-- Test 5b çıktısı:
+-- ERROR:  duplicate key value violates unique constraint "uq_cari_hareketler_fatura_ters"
+-- DETAIL:  Key (fatura_id, ters_kayit_mi)=(1, f) already exists.

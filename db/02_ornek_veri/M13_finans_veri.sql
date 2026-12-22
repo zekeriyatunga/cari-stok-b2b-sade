@@ -122,3 +122,39 @@ INSERT INTO Cari_Risk_Limitleri (
         0.00,
         TRUE
     );
+
+-- =====================================================================
+-- Em-10: Cari_Hareketler (92) Örnek Verileri - Açılış Devri Satırları
+-- =====================================================================
+
+INSERT INTO Cari_Hareketler (
+    alacakli_isletme_id, borclu_isletme_id, fatura_id, odeme_id,
+    ters_kayit_mi, para_birimi_id, borc_tutari, alacak_tutari,
+    kur_degeri, vade_tarihi
+) VALUES
+    -- Açılış devri 1: İşletme 1'in İşletme 2'den devreden borç bakiyesi
+    (
+        1,
+        2,
+        NULL,
+        NULL,
+        FALSE,
+        (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'),
+        25000.00,
+        0.00,
+        1.0000,
+        '2027-01-31'
+    ),
+    -- Açılış devri 2: İşletme 2'nin İşletme 1'den devreden alacak bakiyesi
+    (
+        2,
+        1,
+        NULL,
+        NULL,
+        FALSE,
+        (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'),
+        0.00,
+        10000.00,
+        1.0000,
+        '2027-02-15'
+    );
