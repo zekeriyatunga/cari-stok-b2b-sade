@@ -212,3 +212,19 @@ INSERT INTO Cari_Hareketler (
 -- Test 5b çıktısı:
 -- ERROR:  duplicate key value violates unique constraint "uq_cari_hareketler_fatura_ters"
 -- DETAIL:  Key (fatura_id, ters_kayit_mi)=(1, f) already exists.
+
+-- =====================================================================
+-- Em-12: vw_cari_bakiye, vw_cari_risk_durumu ve trg_cari_risk_kontrol Testi
+-- =====================================================================
+
+-- Test: Risk limitini aşan sipariş tutarı (trg_cari_risk_kontrol beklenir)
+UPDATE Siparisler
+   SET genel_toplam = 999999.00
+ WHERE siparis_id = (
+     SELECT siparis_id FROM Siparisler
+      WHERE (satici_isletme_id = 1 AND alici_isletme_id = 2)
+         OR (satici_isletme_id = 2 AND alici_isletme_id = 1)
+      ORDER BY siparis_id LIMIT 1
+ );
+-- ERROR:  Cari risk limiti aşıldı: Mevcut bakiye (25500.00) + sipariş tutarı (999999.00) = 1025499.00, toplam limit = 400000.00.
+-- CONTEXT:  PL/pgSQL function fn_cari_risk_kontrol() line 33 at RAISE
