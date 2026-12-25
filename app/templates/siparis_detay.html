@@ -1,0 +1,31 @@
+{% extends "temel.html" %}
+{% block baslik %}{{ siparis[0] }} · Cari-Stok B2B{% endblock %}
+{% block icerik %}
+<p><a href="{{ url_for('siparis.liste') }}">← Siparişler</a></p>
+<h1>{{ siparis[0] }}</h1>
+<dl class="ozet">
+    <dt>Tarih</dt><dd>{{ siparis[1].strftime('%d.%m.%Y %H:%M') }}</dd>
+    <dt>Alıcı</dt><dd>{{ siparis[2] }}</dd>
+    <dt>Satıcı</dt><dd>{{ siparis[3] }}</dd>
+    <dt>Durum</dt><dd>{{ siparis[4] }}</dd>
+    <dt>Genel toplam</dt><dd>{{ "{:,.2f}".format(siparis[5]) }} {{ siparis[6] }} (KDV dahil)</dd>
+</dl>
+<table>
+    <thead>
+        <tr><th>SKU</th><th>Varyant</th><th class="sayi">Miktar</th><th class="sayi">Birim fiyat</th><th class="sayi">İskonto %</th><th class="sayi">KDV %</th><th class="sayi">Sevk edilen</th><th class="sayi">Kalan</th></tr>
+    </thead>
+    <tbody>
+    {% for k in kalemler %}
+        <tr>
+            <td>{{ k[0] }}</td><td>{{ k[1] }}</td>
+            <td class="sayi">{{ k[3]|float }} {{ k[2] }}</td>
+            <td class="sayi">{{ "{:,.2f}".format(k[4]) }}</td>
+            <td class="sayi">{{ k[5]|float }}</td>
+            <td class="sayi">{{ k[6]|float }}</td>
+            <td class="sayi">{{ k[8]|float }} {{ k[10] }}</td>
+            <td class="sayi">{{ k[9]|float }} {{ k[10] }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

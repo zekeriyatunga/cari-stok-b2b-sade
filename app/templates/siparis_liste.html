@@ -1,0 +1,29 @@
+{% extends "temel.html" %}
+{% block baslik %}Siparişler · Cari-Stok B2B{% endblock %}
+{% block icerik %}
+<div class="baslik-satiri">
+    <h1>Siparişler</h1>
+    <a class="dugme" href="{{ url_for('siparis.yeni') }}">Yeni sipariş</a>
+</div>
+{% if siparisler %}
+<table>
+    <thead>
+        <tr><th>Sipariş no</th><th>Tarih</th><th>Yön</th><th>Karşı taraf</th><th>Durum</th><th class="sayi">Toplam</th></tr>
+    </thead>
+    <tbody>
+    {% for s in siparisler %}
+        <tr>
+            <td><a href="{{ url_for('siparis.detay', siparis_id=s[0]) }}">{{ s[1] }}</a></td>
+            <td>{{ s[2].strftime('%d.%m.%Y') }}</td>
+            <td>{{ s[3] }}</td>
+            <td>{{ s[4] }}</td>
+            <td>{{ s[5] }}</td>
+            <td class="sayi">{{ "{:,.2f}".format(s[6]) }} {{ s[7] }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Henüz sipariş yok.</p>
+{% endif %}
+{% endblock %}

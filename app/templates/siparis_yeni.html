@@ -1,0 +1,44 @@
+{% extends "temel.html" %}
+{% block baslik %}Yeni sipariş · Cari-Stok B2B{% endblock %}
+{% block icerik %}
+<h1>Yeni sipariş</h1>
+{% if not saticilar %}
+<p>Sipariş verilebilecek bir satıcı işletme yok.</p>
+{% else %}
+<form method="post" class="kutu genis">
+    <label for="satici_id">Satıcı</label>
+    <select id="satici_id" name="satici_id" required>
+        {% for id, ad in saticilar %}<option value="{{ id }}" {% if form.get('satici_id') == id|string %}selected{% endif %}>{{ ad }}</option>{% endfor %}
+    </select>
+    <label for="teslimat_adres_id">Teslimat adresi</label>
+    <select id="teslimat_adres_id" name="teslimat_adres_id" required>
+        {% for id, ad in adresler %}<option value="{{ id }}" {% if form.get('teslimat_adres_id') == id|string %}selected{% endif %}>{{ ad }}</option>{% endfor %}
+    </select>
+    <label for="fatura_adres_id">Fatura adresi</label>
+    <select id="fatura_adres_id" name="fatura_adres_id" required>
+        {% for id, ad in adresler %}<option value="{{ id }}" {% if form.get('fatura_adres_id') == id|string %}selected{% endif %}>{{ ad }}</option>{% endfor %}
+    </select>
+
+    <h2>Kalemler</h2>
+    <p class="not">Birim fiyat müşteriye özel fiyattan ya da liste fiyatından, KDV bugünkü orandan otomatik alınır.</p>
+    <table>
+        <thead><tr><th>Ürün</th><th>Birim</th><th>Miktar</th></tr></thead>
+        <tbody>
+        {% for i in range(kalem_sayisi) %}
+            <tr>
+                <td><select name="varyant_{{ i }}" aria-label="{{ i + 1 }}. kalem ürünü">
+                    <option value="">—</option>
+                    {% for id, ad in varyantlar %}<option value="{{ id }}" {% if form.get('varyant_' ~ i) == id|string %}selected{% endif %}>{{ ad }}</option>{% endfor %}
+                </select></td>
+                <td><select name="birim_{{ i }}" aria-label="{{ i + 1 }}. kalem birimi">
+                    {% for id, kod in birimler %}<option value="{{ id }}" {% if form.get('birim_' ~ i) == id|string %}selected{% endif %}>{{ kod }}</option>{% endfor %}
+                </select></td>
+                <td><input name="miktar_{{ i }}" inputmode="decimal" value="{{ form.get('miktar_' ~ i, '') }}" aria-label="{{ i + 1 }}. kalem miktarı"></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <button type="submit">Siparişi taslak olarak kaydet</button>
+</form>
+{% endif %}
+{% endblock %}

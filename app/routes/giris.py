@@ -1,20 +1,9 @@
-from functools import wraps
-
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from app.db import istek_baglantisi
+from app.ortak import giris_gerekli  # noqa: F401  (eski içe aktarmalar bozulmasın diye burada da duruyor)
 
 giris_bp = Blueprint("giris", __name__)
-
-
-def giris_gerekli(gorunum):
-    """Giriş yapılmamışsa giriş sayfasına yönlendirir. Korunacak her sayfaya eklenir."""
-    @wraps(gorunum)
-    def sarmalayici(*args, **kwargs):
-        if "kullanici_id" not in session:
-            return redirect(url_for("giris.giris"))
-        return gorunum(*args, **kwargs)
-    return sarmalayici
 
 
 @giris_bp.route("/giris", methods=["GET", "POST"])
