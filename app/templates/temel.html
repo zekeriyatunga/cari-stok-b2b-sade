@@ -12,6 +12,7 @@
         {% if session.kullanici_id %}
         <nav aria-label="Ana menü">
             <a href="{{ url_for('giris.anasayfa') }}">Anasayfa</a>
+            <a href="{{ url_for('urunler.liste') }}">Ürünler</a>
             <a href="{{ url_for('siparis.liste') }}">Siparişler</a>
             <a href="{{ url_for('stok.hareket') }}">Stok giriş/çıkış</a>
         </nav>
