@@ -98,3 +98,16 @@
 -- INSERT INTO Stok_Rezervasyonlari (siparis_detay_id, lokasyon_id, miktar) VALUES ((SELECT sd.siparis_detay_id FROM Siparis_Detaylari sd JOIN Siparisler s ON s.siparis_id = sd.siparis_id WHERE s.siparis_no = 'SIP-2027-0001' ORDER BY sd.siparis_detay_id OFFSET 1 LIMIT 1), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-GENEL'), 10);
 -- Hata Mesajı: ERROR:  Rezervasyon yapılamadı: varyant_id=1, lokasyon_id=1, lot_id=yok için stok bakiyesi yok
 -- Tetiklenen Kısıt: trg_rezervasyon_bakiye (tetikleyici: rezervasyonun bakiye satırı yok)
+
+-- vw_siparis_sevk_durumu (Zk-05): sipariş kalemi bazında sipariş, sevk edilen ve kalan miktar (temel birimde)
+
+-- Kontrol 6 (Zk-05): SIP-2027-0001 iki kalemi tam sevk edildi, SIP-2027-0002 kalemi hiç sevk edilmedi
+-- SELECT siparis_no, siparis_miktari, sevk_edilen_miktar, kalan_miktar FROM vw_siparis_sevk_durumu ORDER BY siparis_detay_id;
+-- Sonuç: (SIP-2027-0001, 500.000, 500.000, 0.000); (SIP-2027-0001, 50.000, 50.000, 0.000); (SIP-2027-0002, 1000.000, 0, 1000.000)
+
+-- Kontrol 7 (Zk-05): İptal edilen irsaliye sevk sayılmaz; SIP-2027-0001 kalemleri yeniden kalan miktara döner
+-- BEGIN;
+-- UPDATE Irsaliyeler SET durum = 'IPTAL' WHERE irsaliye_no = 'IRS-2027-000001';
+-- SELECT siparis_no, sevk_edilen_miktar, kalan_miktar FROM vw_siparis_sevk_durumu WHERE siparis_no = 'SIP-2027-0001' ORDER BY siparis_detay_id;
+-- ROLLBACK;
+-- Sonuç: (SIP-2027-0001, 0, 500.000); (SIP-2027-0001, 0, 50.000)
