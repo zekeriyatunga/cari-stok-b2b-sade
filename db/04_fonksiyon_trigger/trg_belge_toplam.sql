@@ -1,11 +1,14 @@
--- Tetikleyici: trg_belge_toplam (Teklif_Detaylari ve Siparis_Detaylari)
--- Modül: M7 ve M8 | Sahibi: Zekeriya
+-- Tetikleyici: trg_belge_toplam (Teklif_Detaylari, Siparis_Detaylari ve Fatura_Detaylari)
+-- Modül: M7, M8 ve M12 | Sahibi: Zekeriya
 -- Tanım: docs/veri_sozlugu/00_nesneler.md dosyasında "trg_belge_toplam"
--- Gereksinim: 51, 52, 56 ve 57 numaralı tablolar.
+-- Gereksinim: 51, 52, 56, 57, 79 ve 80 numaralı tablolar.
 --
 -- Kalem eklenince, değişince ya da silinince başlıktaki genel_toplam'ı kalemlerden yeniden hesaplar (istisna a).
--- Kalem tutarı = miktar x birim_fiyat x (1 - iskonto) x (1 + KDV). Her kalem kuruşa yuvarlanır, sonra toplanır.
--- Fatura_Detaylari (80) yazılınca ona da bağlanacak; faturada tevkifat da olduğu için hesabı ayrı yazılacak.
+-- Hangi belgenin kalemi olduğu TG_TABLE_NAME ile ayırt edilir. Her kalem kuruşa yuvarlanır, sonra toplanır.
+--   Teklif ve sipariş kalemi = miktar x birim_fiyat x (1 - iskonto) x (1 + KDV)
+--   Fatura kalemi            = matrah x (1 + KDV x (1 - tevkifat)),  matrah = miktar x birim_fiyat x (1 - iskonto)
+-- Tevkifat KDV'nin alıcı tarafından kesilip vergi dairesine yatırılan kısmıdır (ör. 5/10 tevkifat = %50);
+-- satıcıya ödenecek tutardan düşer. Faturanın genel_toplam'ı bu yüzden tevkifatlı KDV dahil tutardır.
 
 CREATE OR REPLACE FUNCTION fn_belge_toplam()
 RETURNS trigger
@@ -22,9 +25,12 @@ BEGIN
     IF TG_TABLE_NAME = 'teklif_detaylari' THEN
         IF TG_OP <> 'INSERT' THEN v_basliklar := v_basliklar || OLD.teklif_id; END IF;
         IF TG_OP <> 'DELETE' THEN v_basliklar := v_basliklar || NEW.teklif_id; END IF;
-    ELSE
+    ELSIF TG_TABLE_NAME = 'siparis_detaylari' THEN
         IF TG_OP <> 'INSERT' THEN v_basliklar := v_basliklar || OLD.siparis_id; END IF;
         IF TG_OP <> 'DELETE' THEN v_basliklar := v_basliklar || NEW.siparis_id; END IF;
+    ELSE
+        IF TG_OP <> 'INSERT' THEN v_basliklar := v_basliklar || OLD.fatura_id; END IF;
+        IF TG_OP <> 'DELETE' THEN v_basliklar := v_basliklar || NEW.fatura_id; END IF;
     END IF;
 
     -- Küçük kimlikten büyüğe gidilir; iki oturum başlıkları ters sırada kilitleyip birbirini bekletmesin
@@ -42,7 +48,7 @@ BEGIN
                          FROM Teklif_Detaylari d
                         WHERE d.teklif_id = v_baslik_id)
              WHERE teklif_id = v_baslik_id;
-        ELSE
+        ELSIF TG_TABLE_NAME = 'siparis_detaylari' THEN
             PERFORM 1 FROM Siparisler WHERE siparis_id = v_baslik_id FOR NO KEY UPDATE;
 
             UPDATE Siparisler
@@ -53,6 +59,17 @@ BEGIN
                          FROM Siparis_Detaylari d
                         WHERE d.siparis_id = v_baslik_id)
              WHERE siparis_id = v_baslik_id;
+        ELSE
+            PERFORM 1 FROM Faturalar WHERE fatura_id = v_baslik_id FOR NO KEY UPDATE;
+
+            UPDATE Faturalar
+               SET genel_toplam = (
+                       SELECT COALESCE(SUM(round(d.miktar * d.birim_fiyat
+                                                 * (1 - d.iskonto_orani / 100)
+                                                 * (1 + d.kdv_orani / 100 * (1 - d.tevkifat_orani / 100)), 2)), 0)
+                         FROM Fatura_Detaylari d
+                        WHERE d.fatura_id = v_baslik_id)
+             WHERE fatura_id = v_baslik_id;
         END IF;
     END LOOP;
 
@@ -67,5 +84,10 @@ EXECUTE FUNCTION fn_belge_toplam();
 
 CREATE OR REPLACE TRIGGER trg_belge_toplam
 AFTER INSERT OR UPDATE OR DELETE ON Siparis_Detaylari
+FOR EACH ROW
+EXECUTE FUNCTION fn_belge_toplam();
+
+CREATE OR REPLACE TRIGGER trg_belge_toplam
+AFTER INSERT OR UPDATE OR DELETE ON Fatura_Detaylari
 FOR EACH ROW
 EXECUTE FUNCTION fn_belge_toplam();

@@ -79,3 +79,23 @@ VALUES (
 
 -- Test 4 çıktısı:
 -- ERROR:  new row for relation "fatura_detaylari" violates check constraint "chk_fatura_detaylari_iskonto_orani"
+
+-- trg_belge_toplam (Zk-01): fatura genel_toplam'ı kalemlerden hesaplanır (iskonto düşülür, KDV eklenir, tevkifat KDV'den düşer)
+
+-- Kontrol 1 (Zk-01): Örnek veriden sonra FTR2026000001 toplamı: 10 x 250 x 0,95 x 1,20 = 2850,00 ve 1500 x 1,20 = 1800,00
+-- SELECT genel_toplam FROM Faturalar WHERE fatura_no = 'FTR2026000001';
+-- Sonuç: 4650.00
+
+-- Kontrol 2 (Zk-01): Nakliye satırına %50 tevkifat: 1500 x (1 + 0,20 x 0,50) = 1650,00, toplam 2850,00 + 1650,00
+-- BEGIN;
+-- UPDATE Fatura_Detaylari SET tevkifat_orani = 50 WHERE fatura_id = (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000001') AND aciklama IS NOT NULL;
+-- SELECT genel_toplam FROM Faturalar WHERE fatura_no = 'FTR2026000001';
+-- ROLLBACK;
+-- Sonuç: 4500.00
+
+-- Kontrol 3 (Zk-01): Mal satırı silinince toplam yalnızca nakliye satırına düşer
+-- BEGIN;
+-- DELETE FROM Fatura_Detaylari WHERE fatura_id = (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000001') AND irsaliye_detay_id IS NOT NULL;
+-- SELECT genel_toplam FROM Faturalar WHERE fatura_no = 'FTR2026000001';
+-- ROLLBACK;
+-- Sonuç: 1800.00
