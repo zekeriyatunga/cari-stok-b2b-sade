@@ -111,9 +111,9 @@
 -- Detay: DETAIL:  Failing row contains (2, 4, 3, null, -99959.000, 0.000, -99959.000).
 -- Tetiklenen Kısıt: chk_stok_bakiyeleri_fiziksel (CHECK fiziksel_miktar >= 0), trg_stok_hareket_bakiye üzerinden
 
--- Kontrol 1 (Bu-14): vw_depo_stok görünümü depo ve varyant bazlı özet
+-- Kontrol 1 (Bu-14): vw_depo_stok görünümü depo ve varyant bazlı özet (TRF-2027-0002 ile 195 adet eldiven M merkeze geçti)
 -- SELECT depo_kodu, sku, fiziksel_miktar, rezerve_miktar, kullanilabilir_miktar FROM vw_depo_stok ORDER BY depo_kodu, sku;
--- Sonuç: (DEP-MRK-01, ELD-NTR-001-S, 1150.000, 0.000, 1150.000); (DEP-MRK-01, TRM-DIJ-01-STD, 40.000, 0.000, 40.000); (DEP-SOG-01, ELD-NTR-001-M, 800.000, 0.000, 800.000)
+-- Sonuç: (DEP-MRK-01, ELD-NTR-001-M, 195.000, 0.000, 195.000); (DEP-MRK-01, ELD-NTR-001-S, 1150.000, 0.000, 1150.000); (DEP-MRK-01, TRM-DIJ-01-STD, 40.000, 0.000, 40.000); (DEP-SOG-01, ELD-NTR-001-M, 595.000, 0.000, 595.000)
 
 -- Kontrol 2 (Bu-14): vw_fefo_envanter görünümü yalnız ONAYLI ve kullanılabilir > 0 lotları SKT sırasıyla döndürür
 -- SELECT depo_kodu, lokasyon_barkod, sku, lot_no, son_kullanma_tarihi, kullanilabilir_miktar FROM vw_fefo_envanter;

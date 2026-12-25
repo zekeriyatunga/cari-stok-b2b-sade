@@ -97,9 +97,9 @@
 -- Detay: Failing row contains (15, 7, 3, 1, null, 10.000, -1.0000, null, null, 1, 1, 2026-12-22 02:26:00.376198+03).
 -- Tetiklenen Kısıt: chk_stok_hareketleri_maliyet (CHECK birim_maliyet >= 0 kısıtı)
 
--- Kontrol 2 (Yo-14): Hareketlerden hesaplanan stok (miktar x yon toplamı) Stok_Bakiyeleri ile aynı: eldiven S 1700 - 550 (sevk) = 1150, eldiven M 800, termometre 40
+-- Kontrol 2 (Yo-14, Yo-15): Hareketlerden hesaplanan stok (miktar x yon toplamı): eldiven S 1700 - 550 (sevk) = 1150, eldiven M soğuk depoda 800 - 5 - 200 = 595 ve merkezde 195, termometre 40
 -- SELECT h.varyant_id, h.lokasyon_id, SUM(h.miktar * t.yon) AS net_stok FROM Stok_Hareketleri h JOIN Hareket_Tipleri t ON t.hareket_tipi_id = h.hareket_tipi_id GROUP BY h.varyant_id, h.lokasyon_id ORDER BY h.varyant_id, h.lokasyon_id;
--- Sonuç: (1, 2, 1150.000); (2, 5, 800.000); (4, 3, 40.000)
+-- Sonuç: (1, 2, 1150.000); (2, 3, 195.000); (2, 5, 595.000); (4, 3, 40.000)
 
 -- Kontrol 3 (Yo-14): Hareket satırı silinmiyor ya da düzeltilmiyor; yanlış giriş ters kayıtla kapatılır (trg_defter_degistirilemez sonraki turda). Örnek: 40 adetlik girişin ters kaydı
 -- INSERT INTO Stok_Hareketleri (hareket_tipi_id, varyant_id, lokasyon_id, miktar, sayim_detay_id, kullanici_id) VALUES ((SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'SAYIM_EKSIK'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'TRM-DIJ-01-STD'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010201'), 40, (SELECT sd.sayim_detay_id FROM Stok_Sayim_Detaylari sd JOIN Depo_Lokasyonlari l ON l.lokasyon_id = sd.lokasyon_id WHERE l.barkod = 'LOC-MRK-A010201'), (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'));
@@ -153,14 +153,114 @@
 -- Hata Mesajı: ERROR:  Hareket yönü GIRIS ya da CIKIS olmalı (verilen: TRANSFER)
 -- Tetiklenen Kısıt: sp_stok_hareketi_yaz (prosedür: yön GIRIS ya da CIKIS)
 
+-- Transfer ve sayım tetikleyicileri (Yo-15)
+-- Not: Hareket yazan denemeler app.kullanici_id ister, BEGIN ... ROLLBACK içinde SET LOCAL ile çalışır (1 = zekeriya.admin).
+
+-- Kontrol 6 (Yo-15): TRF-2027-0002 yola çıkınca 200 çıkış, tamamlanınca teslim alınan 195 giriş yazıldı
+-- SELECT t.kod, l.barkod, h.miktar FROM Stok_Hareketleri h JOIN Hareket_Tipleri t ON t.hareket_tipi_id = h.hareket_tipi_id JOIN Depo_Lokasyonlari l ON l.lokasyon_id = h.lokasyon_id JOIN Transfer_Detaylari d ON d.transfer_detay_id = h.transfer_detay_id WHERE d.transfer_id = (SELECT transfer_id FROM Depo_Transferleri WHERE transfer_no = 'TRF-2027-0002') ORDER BY h.hareket_id;
+-- Sonuç: (TRANSFER_CIKIS, LOC-SOG-S010101, 200.000); (TRANSFER_GIRIS, LOC-MRK-A010201, 195.000)
+
+-- Kontrol 7 (Yo-15): Onaylanan sayımların farkı harekete dönüştü: açılışta 800 fazla, spot sayımda 5 eksik
+-- SELECT s.sayim_no, t.kod, h.miktar FROM Stok_Hareketleri h JOIN Hareket_Tipleri t ON t.hareket_tipi_id = h.hareket_tipi_id JOIN Stok_Sayim_Detaylari d ON d.sayim_detay_id = h.sayim_detay_id JOIN Stok_Sayimlari s ON s.sayim_id = d.sayim_id WHERE s.sayim_no IN ('SAY-2027-0002', 'SAY-2027-0003') ORDER BY s.sayim_no;
+-- Sonuç: (SAY-2027-0002, SAYIM_EKSIK, 5.000); (SAY-2027-0003, SAYIM_FAZLA, 800.000)
+
+-- Kontrol 8 (Yo-15): Uygulama rolü deftere doğrudan yazamaz ama transferi yola çıkarınca hareketi tetikleyici yazar
+-- BEGIN;
+-- SET LOCAL ROLE cari_app;
+-- SET LOCAL app.kullanici_id = '1';
+-- UPDATE Depo_Transferleri SET durum = 'YOLDA' WHERE transfer_no = 'TRF-2027-0001';
+-- SELECT t.kod, l.barkod, h.miktar FROM Stok_Hareketleri h JOIN Hareket_Tipleri t ON t.hareket_tipi_id = h.hareket_tipi_id JOIN Depo_Lokasyonlari l ON l.lokasyon_id = h.lokasyon_id JOIN Transfer_Detaylari d ON d.transfer_detay_id = h.transfer_detay_id WHERE d.transfer_id = (SELECT transfer_id FROM Depo_Transferleri WHERE transfer_no = 'TRF-2027-0001');
+-- ROLLBACK;
+-- Sonuç: (TRANSFER_CIKIS, LOC-MRK-A010101, 100.000)
+
+-- Kontrol 9 (Yo-15): Farkı sıfır olan sayım satırı hareket üretmez
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- INSERT INTO Stok_Sayimlari (sayim_no, depo_id, sayim_tipi, sorumlu_id, baslangic, durum) VALUES ('SAY-DENEME', (SELECT depo_id FROM Depolar WHERE kod = 'DEP-MRK-01'), 'SPOT', 1, '2027-02-01 08:00:00+03', 'ACIK');
+-- INSERT INTO Stok_Sayim_Detaylari (sayim_id, lokasyon_id, varyant_id, sistem_miktari, sayilan_miktar) VALUES ((SELECT sayim_id FROM Stok_Sayimlari WHERE sayim_no = 'SAY-DENEME'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010201'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'TRM-DIJ-01-STD'), 40, 40);
+-- UPDATE Stok_Sayimlari SET durum = 'ONAYLANDI' WHERE sayim_no = 'SAY-DENEME';
+-- SELECT count(*) FROM Stok_Hareketleri h JOIN Stok_Sayim_Detaylari d ON d.sayim_detay_id = h.sayim_detay_id JOIN Stok_Sayimlari s ON s.sayim_id = d.sayim_id WHERE s.sayim_no = 'SAY-DENEME';
+-- ROLLBACK;
+-- Sonuç: 0
+
+-- Deneme 20 (Yo-15): Kaynak lokasyonu soğuk depoda olan kalemi merkez depodan çıkan transfere ekleme
+-- INSERT INTO Transfer_Detaylari (transfer_id, varyant_id, kaynak_lokasyon_id, hedef_lokasyon_id, gonderilen_miktar) VALUES ((SELECT transfer_id FROM Depo_Transferleri WHERE transfer_no = 'TRF-2027-0001'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'MSK-CER-3K-MAVI'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-SOG-S010101'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-SOG-GENEL'), 10);
+-- Hata Mesajı: ERROR:  Kaynak lokasyon (lokasyon_id=5) transferin (TRF-2027-0001) kaynak deposunda değil
+-- Tetiklenen Kısıt: trg_transfer_kontrol (tetikleyici: kaynak lokasyon transferin kaynak deposunda olmalı)
+
+-- Deneme 21 (Yo-15): Hedef lokasyonu yine merkez depoda olan kalem ekleme
+-- INSERT INTO Transfer_Detaylari (transfer_id, varyant_id, kaynak_lokasyon_id, hedef_lokasyon_id, gonderilen_miktar) VALUES ((SELECT transfer_id FROM Depo_Transferleri WHERE transfer_no = 'TRF-2027-0001'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'MSK-CER-3K-MAVI'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-GENEL'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101'), 10);
+-- Hata Mesajı: ERROR:  Hedef lokasyon (lokasyon_id=2) transferin (TRF-2027-0001) hedef deposunda değil
+-- Tetiklenen Kısıt: trg_transfer_kontrol (tetikleyici: hedef lokasyon transferin hedef deposunda olmalı)
+
+-- Deneme 22 (Yo-15): Anadolu'nun deposundan Marmara'nın deposuna transfer (firmalar arası sevk irsaliyeyle yapılır)
+-- BEGIN;
+-- INSERT INTO Depolar (sube_id, kod, ad, depo_tipi) VALUES ((SELECT s.sube_id FROM Isletme_Subeleri s JOIN Isletmeler i ON i.isletme_id = s.isletme_id WHERE i.vergi_no = '9876543210' LIMIT 1), 'DEP-MARMARA', 'Marmara Deposu', 'ANA');
+-- INSERT INTO Depo_Transferleri (transfer_no, kaynak_depo_id, hedef_depo_id, talep_eden_id, durum) VALUES ('TRF-DENEME', (SELECT depo_id FROM Depolar WHERE kod = 'DEP-MRK-01'), (SELECT depo_id FROM Depolar WHERE kod = 'DEP-MARMARA'), 1, 'TALEP');
+-- INSERT INTO Transfer_Detaylari (transfer_id, varyant_id, kaynak_lokasyon_id, gonderilen_miktar) VALUES ((SELECT transfer_id FROM Depo_Transferleri WHERE transfer_no = 'TRF-DENEME'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'MSK-CER-3K-MAVI'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-GENEL'), 10);
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  Transfer (TRF-DENEME) farklı işletmelerin depoları arasında yapılamaz
+-- Tetiklenen Kısıt: trg_transfer_kontrol (tetikleyici: iki depo aynı işletmenin olmalı)
+
+-- Deneme 23 (Yo-15): Tamamlanmış transferin gönderilen miktarını sonradan değiştirme
+-- UPDATE Transfer_Detaylari SET gonderilen_miktar = 300 WHERE transfer_id = (SELECT transfer_id FROM Depo_Transferleri WHERE transfer_no = 'TRF-2027-0002');
+-- Hata Mesajı: ERROR:  Transfer (TRF-2027-0002) TAMAM durumunda, kalemi eklenemez ya da değiştirilemez
+-- Tetiklenen Kısıt: trg_transfer_kontrol (tetikleyici: hareketi yazılmış transferin kalemi değişmez)
+
+-- Deneme 24 (Yo-15): Transferi yola çıkmadan doğrudan tamamlama
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- UPDATE Depo_Transferleri SET durum = 'TAMAM' WHERE transfer_no = 'TRF-2027-0001';
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  Transfer (TRF-2027-0001) TALEP durumundan TAMAM durumuna geçemez
+-- Tetiklenen Kısıt: trg_transfer_hareket (tetikleyici: TAMAM'a yalnızca YOLDA'dan geçilir)
+
+-- Deneme 25 (Yo-15): Teslim alınan miktar girilmeden transferi tamamlama
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- UPDATE Depo_Transferleri SET durum = 'YOLDA' WHERE transfer_no = 'TRF-2027-0001';
+-- UPDATE Depo_Transferleri SET durum = 'TAMAM' WHERE transfer_no = 'TRF-2027-0001';
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  Transfer (TRF-2027-0001) tamamlanamaz: teslim alınan miktarı ya da hedef lokasyonu girilmemiş kalem var
+-- Tetiklenen Kısıt: trg_transfer_hareket (tetikleyici: her kalemin teslim alınan miktarı girilmiş olmalı)
+
+-- Deneme 26 (Yo-15): Yoldaki transferi iptal etme
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- UPDATE Depo_Transferleri SET durum = 'YOLDA' WHERE transfer_no = 'TRF-2027-0001';
+-- UPDATE Depo_Transferleri SET durum = 'IPTAL' WHERE transfer_no = 'TRF-2027-0001';
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  Transfer (TRF-2027-0001) YOLDA durumundan IPTAL durumuna geçemez
+-- Tetiklenen Kısıt: trg_transfer_hareket (tetikleyici: çıkışı yazılmış transfer iptal edilemez, teslim alınarak kapatılır)
+
+-- Deneme 27 (Yo-15): app.kullanici_id ayarlanmadan transferi yola çıkarma
+-- UPDATE Depo_Transferleri SET durum = 'YOLDA' WHERE transfer_no = 'TRF-2027-0001';
+-- Hata Mesajı: ERROR:  Transfer hareketi yazılamadı: app.kullanici_id ayarlanmamış
+-- Tetiklenen Kısıt: trg_transfer_hareket (tetikleyici: hareketi yazan kullanıcı bilinmeli)
+
+-- Deneme 28 (Yo-15): Onaylanmış sayımı yeniden açma
+-- UPDATE Stok_Sayimlari SET durum = 'ACIK' WHERE sayim_no = 'SAY-2027-0002';
+-- Hata Mesajı: ERROR:  Sayım (SAY-2027-0002) ONAYLANDI durumunda, durumu değiştirilemez; düzeltme yeni sayımla yapılır
+-- Tetiklenen Kısıt: trg_sayim_onay (tetikleyici: onaylanan sayımın durumu değişmez)
+
+-- Deneme 29 (Yo-15): Merkez depo sayımına soğuk deponun rafını yazıp onaylama
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- INSERT INTO Stok_Sayimlari (sayim_no, depo_id, sayim_tipi, sorumlu_id, baslangic, durum) VALUES ('SAY-DENEME', (SELECT depo_id FROM Depolar WHERE kod = 'DEP-MRK-01'), 'SPOT', 1, '2027-02-01 08:00:00+03', 'ACIK');
+-- INSERT INTO Stok_Sayim_Detaylari (sayim_id, lokasyon_id, varyant_id, sistem_miktari, sayilan_miktar) VALUES ((SELECT sayim_id FROM Stok_Sayimlari WHERE sayim_no = 'SAY-DENEME'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-SOG-GENEL'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'MSK-CER-3K-MAVI'), 0, 10);
+-- UPDATE Stok_Sayimlari SET durum = 'ONAYLANDI' WHERE sayim_no = 'SAY-DENEME';
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  Sayım (SAY-DENEME) onaylanamaz: sayılan depoda olmayan lokasyon satırı var
+-- Tetiklenen Kısıt: trg_sayim_onay (tetikleyici: sayım satırlarının lokasyonu sayılan depoda olmalı)
+
 -- --- Tur 5 Test Senaryoları (Bu-10) ---
 
--- Deneme 20 (Bu-10): Stok_Hareketleri kaydını güncelleme denemesi (trg_defter_degistirilemez)
+-- Deneme 30 (Bu-10): Stok_Hareketleri kaydını güncelleme denemesi (trg_defter_degistirilemez)
 -- UPDATE Stok_Hareketleri SET miktar = 1 WHERE hareket_id = (SELECT MIN(hareket_id) FROM Stok_Hareketleri);
 -- Hata Mesajı: ERROR:  stok_hareketleri tablosunda UPDATE işlemi yasaktır. Defter kayıtları değiştirilemez; düzeltme ters kayıtla yapılır.
 -- Tetiklenen Kısıt: trg_defter_degistirilemez (tetikleyici: defter satırı değiştirilemez)
 
--- Deneme 21 (Bu-10): Stok_Hareketleri kaydını silme denemesi (trg_defter_degistirilemez)
+-- Deneme 31 (Bu-10): Stok_Hareketleri kaydını silme denemesi (trg_defter_degistirilemez)
 -- DELETE FROM Stok_Hareketleri WHERE hareket_id = (SELECT MIN(hareket_id) FROM Stok_Hareketleri);
 -- Hata Mesajı: ERROR:  stok_hareketleri tablosunda DELETE işlemi yasaktır. Defter kayıtları değiştirilemez; düzeltme ters kayıtla yapılır.
 -- Tetiklenen Kısıt: trg_defter_degistirilemez (tetikleyici: defter satırı değiştirilemez)

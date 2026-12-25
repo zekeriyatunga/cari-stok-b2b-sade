@@ -22,3 +22,15 @@ INSERT INTO Stok_Sayim_Detaylari (sayim_id, lokasyon_id, varyant_id, lot_id, sis
     ((SELECT sayim_id FROM Stok_Sayimlari WHERE sayim_no = 'SAY-2027-0002'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-SOG-S010101'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-M'), (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-002'), 800, 795);
 
 -- Stok_Hareketleri (78) burada elle yazılmaz: açılış girişleri M06'da, sevk çıkışlarını M09'da trg_irsaliye_stok yazar.
+-- Aşağıda spot sayım onaylanır (trg_sayim_onay 5 adet SAYIM_EKSIK yazar) ve TRF-2027-0002 yola çıkıp 195 adet teslim alınarak
+-- tamamlanır (trg_transfer_hareket 200 TRANSFER_CIKIS, 195 TRANSFER_GIRIS yazar; 5 adet fire vw_transfer_fire'da görünür).
+
+BEGIN;
+DO $$ BEGIN PERFORM set_config('app.kullanici_id', (SELECT kullanici_id::TEXT FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'), true); END $$;
+
+UPDATE Stok_Sayimlari SET durum = 'ONAYLANDI' WHERE sayim_no = 'SAY-2027-0002';
+
+UPDATE Depo_Transferleri SET durum = 'YOLDA' WHERE transfer_no = 'TRF-2027-0002';
+UPDATE Transfer_Detaylari SET teslim_alinan_miktar = 195 WHERE transfer_id = (SELECT transfer_id FROM Depo_Transferleri WHERE transfer_no = 'TRF-2027-0002');
+UPDATE Depo_Transferleri SET durum = 'TAMAM' WHERE transfer_no = 'TRF-2027-0002';
+COMMIT;
