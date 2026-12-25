@@ -1,0 +1,52 @@
+{% extends "temel.html" %}
+{% block baslik %}Stok giriş/çıkış · Cari-Stok B2B{% endblock %}
+{% block icerik %}
+<h1>Stok giriş / çıkış</h1>
+<p class="not">Elle yapılan düzeltme bir SPOT sayım belgesiyle birlikte stok defterine yazılır. Satış ve alış hareketleri irsaliyeden gelir.</p>
+{% if not lokasyonlar %}
+<p>İşletmenize ait bir depo lokasyonu yok.</p>
+{% else %}
+<form method="post" class="kutu genis">
+    <label for="lokasyon_id">Lokasyon</label>
+    <select id="lokasyon_id" name="lokasyon_id" required>
+        {% for id, ad in lokasyonlar %}<option value="{{ id }}" {% if form.get('lokasyon_id') == id|string %}selected{% endif %}>{{ ad }}</option>{% endfor %}
+    </select>
+    <label for="varyant_id">Ürün</label>
+    <select id="varyant_id" name="varyant_id" required>
+        {% for id, ad in varyantlar %}<option value="{{ id }}" {% if form.get('varyant_id') == id|string %}selected{% endif %}>{{ ad }}</option>{% endfor %}
+    </select>
+    <label for="lot_id">Lot (lotsuz ürün için boş)</label>
+    <select id="lot_id" name="lot_id">
+        <option value="">—</option>
+        {% for id, ad in lotlar %}<option value="{{ id }}" {% if form.get('lot_id') == id|string %}selected{% endif %}>{{ ad }}</option>{% endfor %}
+    </select>
+    <label for="yon">Yön</label>
+    <select id="yon" name="yon" required>
+        <option value="GIRIS" {% if form.get('yon') == 'GIRIS' %}selected{% endif %}>Giriş</option>
+        <option value="CIKIS" {% if form.get('yon') == 'CIKIS' %}selected{% endif %}>Çıkış</option>
+    </select>
+    <label for="miktar">Miktar (temel birim)</label>
+    <input id="miktar" name="miktar" inputmode="decimal" value="{{ form.get('miktar', '') }}" required>
+    <label for="birim_maliyet">Birim maliyet (isteğe bağlı)</label>
+    <input id="birim_maliyet" name="birim_maliyet" inputmode="decimal" value="{{ form.get('birim_maliyet', '') }}">
+    <button type="submit">Kaydet</button>
+</form>
+{% endif %}
+
+<h2>Son hareketler</h2>
+{% if hareketler %}
+<table>
+    <thead><tr><th>Tarih</th><th>Tip</th><th>SKU</th><th>Lokasyon</th><th>Lot</th><th class="sayi">Miktar</th><th>Kaynak</th></tr></thead>
+    <tbody>
+    {% for h in hareketler %}
+        <tr>
+            <td>{{ h[0].strftime('%d.%m.%Y %H:%M') }}</td><td>{{ h[1] }}</td><td>{{ h[3] }}</td><td>{{ h[4] }}</td>
+            <td>{{ h[5] or '—' }}</td><td class="sayi">{{ '+' if h[2] > 0 else '−' }}{{ h[6]|float }}</td><td>{{ h[7] }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Henüz hareket yok.</p>
+{% endif %}
+{% endblock %}
