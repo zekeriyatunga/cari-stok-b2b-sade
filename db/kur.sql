@@ -68,6 +68,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- şifre doğrulama (fn_kimlik_dogrul
 \i db/04_fonksiyon_trigger/fn_kimlik_dogrula.sql
 \i db/04_fonksiyon_trigger/trg_belge_toplam.sql
 \i db/04_fonksiyon_trigger/trg_siparis_durum_tarihce.sql
+\i db/04_fonksiyon_trigger/trg_rezervasyon_bakiye.sql
 \i db/04_fonksiyon_trigger/sp_tekliften_siparis_olustur.sql
 \i db/04_fonksiyon_trigger/fn_birim_cevir.sql
 \i db/04_fonksiyon_trigger/fn_gecerli_vergi_orani.sql

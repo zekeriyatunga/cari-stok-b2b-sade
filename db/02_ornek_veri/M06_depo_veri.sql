@@ -117,13 +117,14 @@ INSERT INTO Parti_Lotlar (varyant_id, tedarikci_isletme_id, lot_no, uretim_tarih
 );
 
 -- 6. Stok_Bakiyeleri (47) — 3 bakiye kaydı (biri lotsuz; kullanilabilir_miktar otomatik hesaplanır)
+-- Not: rezerve_miktar 0 girilir; M08'deki rezervasyonlar eklenince trg_rezervasyon_bakiye doldurur.
 INSERT INTO Stok_Bakiyeleri (varyant_id, lokasyon_id, lot_id, fiziksel_miktar, rezerve_miktar) VALUES
 (
     (SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id LIMIT 1),
     (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101'),
     (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-001'),
     1200.000,
-    500.000
+    0.000
 ),
 (
     (SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id OFFSET 1 LIMIT 1),
@@ -137,5 +138,5 @@ INSERT INTO Stok_Bakiyeleri (varyant_id, lokasyon_id, lot_id, fiziksel_miktar, r
     (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010201'),
     NULL,
     40.000,
-    5.000
+    0.000
 );
