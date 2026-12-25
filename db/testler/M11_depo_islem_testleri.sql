@@ -109,3 +109,46 @@
 -- Kontrol 4 (Sade-55): Üç kaynak belgeden yalnızca biri (transfer kalemi) dolu hareket kabul ediliyor
 -- INSERT INTO Stok_Hareketleri (hareket_tipi_id, varyant_id, lokasyon_id, miktar, transfer_detay_id, kullanici_id) VALUES ((SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'TRANSFER_CIKIS'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'MSK-CER-3K-MAVI'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-GENEL'), 5, (SELECT transfer_detay_id FROM Transfer_Detaylari ORDER BY transfer_detay_id LIMIT 1), (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin')) RETURNING num_nonnulls(irsaliye_detay_id, transfer_detay_id, sayim_detay_id);
 -- Sonuç: 1
+
+-- sp_stok_hareketi_yaz (Zk-05): elle stok giriş/çıkışı, kaynak belgesi (SPOT sayım satırı) ile tek transaction'da yazılır
+-- Not: Prosedür app.kullanici_id ister; denemeler BEGIN ... ROLLBACK içinde SET LOCAL ile çalışır.
+-- Not: CALL argümanında alt sorgu kullanılamadığı için temiz kurulumdaki kimlikler yazılır:
+--      lokasyon 2 = LOC-MRK-A010101, lokasyon 3 = LOC-MRK-A010201, varyant 1 = ELD-NTR-001-S,
+--      varyant 4 = TRM-DIJ-01-STD, lot 1 = LOT-2026-001, kullanıcı 1 = zekeriya.admin (Anadolu), 2 = marmara.satinalma.
+
+-- Kontrol 5 (Zk-05): Termometre rafına 10 adet giriş: sayım satırı (sistem 40, sayılan 50, fark 10) ve SAYIM_FAZLA hareketi yazılır
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- CALL sp_stok_hareketi_yaz(3, 4, NULL, 'GIRIS', 10, 120, NULL);
+-- SELECT s.sayim_tipi, s.durum, d.sistem_miktari, d.sayilan_miktar, d.fark, t.kod, h.miktar FROM Stok_Hareketleri h JOIN Hareket_Tipleri t ON t.hareket_tipi_id = h.hareket_tipi_id JOIN Stok_Sayim_Detaylari d ON d.sayim_detay_id = h.sayim_detay_id JOIN Stok_Sayimlari s ON s.sayim_id = d.sayim_id WHERE s.sayim_no LIKE 'MAN-%';
+-- ROLLBACK;
+-- Sonuç: (SPOT, ONAYLANDI, 40.000, 50.000, 10.000, SAYIM_FAZLA, 10.000)
+
+-- Deneme 16 (Zk-05): Kullanılabilir stoktan fazla çıkış (eldiven S rafında 1200 fiziksel, 500 rezerve: kullanılabilir 700)
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- CALL sp_stok_hareketi_yaz(2, 1, 1, 'CIKIS', 800, NULL, NULL);
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  Yetersiz stok: kullanılabilir 700.000, çıkılmak istenen 800
+-- Tetiklenen Kısıt: sp_stok_hareketi_yaz (prosedür: çıkış kullanılabilir miktarı aşamaz)
+
+-- Deneme 17 (Zk-05): Marmara kullanıcısının Anadolu deposuna hareket yazması
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '2';
+-- CALL sp_stok_hareketi_yaz(3, 4, NULL, 'GIRIS', 10, NULL, NULL);
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  Lokasyon (lokasyon_id=3) kullanıcının işletmesine ait değil
+-- Tetiklenen Kısıt: sp_stok_hareketi_yaz (prosedür: lokasyon kullanıcının işletmesine ait olmalı)
+
+-- Deneme 18 (Zk-05): app.kullanici_id ayarlanmadan hareket yazma
+-- CALL sp_stok_hareketi_yaz(3, 4, NULL, 'GIRIS', 10, NULL, NULL);
+-- Hata Mesajı: ERROR:  Stok hareketi yazılamadı: app.kullanici_id ayarlanmamış
+-- Tetiklenen Kısıt: sp_stok_hareketi_yaz (prosedür: işlemi yapan kullanıcı bilinmeli)
+
+-- Deneme 19 (Zk-05): Geçersiz yön
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- CALL sp_stok_hareketi_yaz(3, 4, NULL, 'TRANSFER', 10, NULL, NULL);
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  Hareket yönü GIRIS ya da CIKIS olmalı (verilen: TRANSFER)
+-- Tetiklenen Kısıt: sp_stok_hareketi_yaz (prosedür: yön GIRIS ya da CIKIS)

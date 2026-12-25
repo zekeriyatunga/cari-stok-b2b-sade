@@ -30,14 +30,14 @@ Bu dosya veri sözlüğünün 4. ve 5. bölümlerinin kopyasıdır (55 tabloya s
 - **fn_birim_cevir(urun, birim, miktar)** (Fonksiyon) — Miktarı ürünün temel birimine çevirir. *(Sahibi: Yoldas)*
 - **fn_gecerli_vergi_orani(vergi, tarih)** (Fonksiyon) — Tarihte yürürlükteki oranı döndürür. *(Sahibi: Yoldas)*
 - **fn_efektif_birim_fiyat(satici, alici, varyant, birim, miktar, tarih)** (Fonksiyon) — İki katman: 1) o tarihte geçerli müşteriye özel fiyat, 2) varyantın liste fiyatı. İstenen birim temel birim değilse fiyat temel birimde bulunup birim çarpanıyla çevrilir. *(Sahibi: Yoldas)*
-- **sp_stok_hareketi_yaz(...)** (Prosedür) — Stok giriş/çıkış ekranı için `SECURITY DEFINER` yetkisiyle ilgili kaynak belge satırını (sayım/irsaliye) ve `Stok_Hareketleri` kaydını tek transaction'da yazar; doğrudan tablo yazma yetkisi olmadan stok defterini günceller. *(Sahibi: Zekeriya)*
+- **sp_stok_hareketi_yaz(lokasyon, varyant, lot, yon, miktar, birim_maliyet)** (Prosedür) — Stok giriş/çıkış ekranı için `SECURITY DEFINER` yetkisiyle elle yapılan düzeltmeyi kaynak belgesiyle yazar: ONAYLANDI bir SPOT sayım (MAN-000123), sayım satırı (sistem = fiziksel, sayılan = sistem ± miktar) ve SAYIM_FAZLA/SAYIM_EKSIK hareketi tek transaction'da. Kullanıcı `app.kullanici_id`'den okunur; lokasyon kullanıcının işletmesine ait olmalı, çıkış kullanılabilir miktarı aşamaz. İrsaliye hareketleri trg_irsaliye_stok ile yazılır. *(Sahibi: Zekeriya)*
 - **sp_tekliften_siparis_olustur(teklif)** (Prosedür) — KABUL edilen teklifi sipariş ve kalemlerine çevirir, teklifi SIPARIS yapar. Siparişi oluşturan kişi `app.kullanici_id` değişkeninden okunur. *(Sahibi: Zekeriya)*
 - **sp_irsaliyelerden_fatura_kes(irsaliye[])** (Prosedür) — Aynı taraflara ait irsaliyelerin faturalanmamış kalemlerinden TASLAK fatura üretir; cariye yazmaz. *(Sahibi: Emin)*
 - **sp_odeme_kaydet(...)** (Prosedür) — Ödemeyi (kasa/banka hesabı ve çek/senet bağlantısıyla) ve fatura kapatmalarını tek transaction'da yazar. *(Sahibi: Emin)*
 - **vw_depo_stok** (Görünüm) — Depo ve varyant bazında fiziksel, rezerve ve kullanılabilir miktar. *(Sahibi: Bugra)*
 - **vw_fefo_envanter** (Görünüm) — Kullanılabilir stok, SKT'ye göre sıralı (rezervasyon kaynağı). *(Sahibi: Bugra)*
 - **vw_transfer_fire** (Görünüm) — Transfer kalemi bazında gönderilen – teslim alınan farkı. *(Sahibi: Bugra)*
-- **vw_siparis_sevk_durumu** (Görünüm) — Sipariş kalemi bazında sipariş, sevk edilen ve kalan miktar. *(Sahibi: Zekeriya)*
+- **vw_siparis_sevk_durumu** (Görünüm) — Sipariş kalemi bazında sipariş edilen, sevk edilen ve kalan miktar (ürünün temel biriminde, fn_birim_cevir ile); iptal edilmiş ve iade irsaliyeleri sevk sayılmaz, fazla sevk ayrı sütunda. *(Sahibi: Zekeriya)*
 - **vw_fatura_odeme_durumu** (Görünüm) — Fatura bazında kapatılan ve kalan tutar, vade durumu. *(Sahibi: Emin)*
 - **vw_cari_bakiye / vw_cari_risk_durumu** (Görünüm) — Firma çifti bazında bakiye; limit, açık risk ve kalan limit. *(Sahibi: Emin)*
 - **vw_cari_yaslandirma** (Görünüm) — Açık alacakların 0–30, 31–60, 61–90, 90+ gün dağılımı. *(Sahibi: Emin)*
