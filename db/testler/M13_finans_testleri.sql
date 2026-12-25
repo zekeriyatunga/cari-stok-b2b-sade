@@ -380,3 +380,23 @@ UPDATE Siparisler
 -- CALL sp_odeme_kaydet(p_odeyen_id => 2, p_alan_id => 1, p_yontem_id => 2, p_para_birimi_id => 1, p_tutar => 5000, p_fatura_idler => ARRAY[1, 2], p_kapatma_tutarlari => ARRAY[4650], p_alan_kasa_id => 1);
 -- Hata Mesajı: ERROR:  Her fatura için bir kapatma tutarı verilmeli (fatura: 2, tutar: 1)
 -- Tetiklenen Kısıt: sp_odeme_kaydet (prosedür: fatura ve tutar dizileri aynı uzunlukta olmalı)
+
+-- trg_defter_degistirilemez Cari_Hareketler'e bağlandı (Zk-08)
+
+-- Deneme 32 (Zk-08): Cari defter satırının tutarını değiştirme
+-- UPDATE Cari_Hareketler SET borc_tutari = 1 WHERE cari_hareket_id = (SELECT MIN(cari_hareket_id) FROM Cari_Hareketler);
+-- Hata Mesajı: ERROR:  cari_hareketler tablosunda UPDATE işlemi yasaktır. Defter kayıtları değiştirilemez; düzeltme ters kayıtla yapılır.
+-- Tetiklenen Kısıt: trg_defter_degistirilemez (tetikleyici: defter satırı değiştirilemez)
+
+-- Deneme 33 (Zk-08): Cari defter satırını silme
+-- DELETE FROM Cari_Hareketler WHERE cari_hareket_id = (SELECT MIN(cari_hareket_id) FROM Cari_Hareketler);
+-- Hata Mesajı: ERROR:  cari_hareketler tablosunda DELETE işlemi yasaktır. Defter kayıtları değiştirilemez; düzeltme ters kayıtla yapılır.
+-- Tetiklenen Kısıt: trg_defter_degistirilemez (tetikleyici: defter satırı değiştirilemez)
+
+-- Kontrol 12 (Zk-08): Düzeltme ters kayıtla yapılır: onaylı FTR2026000001 iptal edilince borcu kapatan tek ters kayıt eklenir, ilk kayıt aynen durur
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- UPDATE Faturalar SET durum = 'IPTAL' WHERE fatura_no = 'FTR2026000001';
+-- SELECT c.ters_kayit_mi, c.borc_tutari, c.alacak_tutari FROM Cari_Hareketler c JOIN Faturalar f ON f.fatura_id = c.fatura_id WHERE f.fatura_no = 'FTR2026000001' ORDER BY c.cari_hareket_id;
+-- ROLLBACK;
+-- Sonuç: (false, 4650.00, 0.00); (true, 0.00, 4650.00)

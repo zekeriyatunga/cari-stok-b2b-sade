@@ -107,6 +107,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- şifre doğrulama (fn_kimlik_dogrul
 \i db/04_fonksiyon_trigger/trg_audit_log.sql
 \i db/03_view/vw_depo_stok.sql
 \i db/03_view/vw_fefo_envanter.sql
+\i db/04_fonksiyon_trigger/trg_siparis_onay.sql
 
 -- Yetkiler (EN SONDA kalmalı: kendinden önce kurulan bütün nesnelere yetki verir)
 \i db/05_yetkiler/yetkiler.sql

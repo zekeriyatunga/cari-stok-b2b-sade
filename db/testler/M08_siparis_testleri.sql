@@ -112,3 +112,79 @@
 -- SELECT siparis_no, sevk_edilen_miktar, kalan_miktar FROM vw_siparis_sevk_durumu WHERE siparis_no = 'SIP-2027-0001' ORDER BY siparis_detay_id;
 -- ROLLBACK;
 -- Sonuç: (SIP-2027-0001, 0, 500.000); (SIP-2027-0001, 0, 50.000)
+
+-- trg_siparis_onay (Zk-03): stok rezerve eden duruma geçişte FEFO sırasıyla rezervasyon, iptalde serbest bırakma
+-- Not: Durum değişikliği app.kullanici_id ister (trg_siparis_durum_tarihce); denemeler BEGIN ... ROLLBACK içinde SET LOCAL ile çalışır.
+
+-- Kontrol 8 (Zk-03): SIP-2027-0002 (1000 adet eldiven S) onaylanınca tek ONAYLI lot olan LOT-2026-001'den 1000 adet rezerve edilir
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAYLANDI') WHERE siparis_no = 'SIP-2027-0002';
+-- SELECT l.barkod, pl.lot_no, r.miktar, r.durum FROM Stok_Rezervasyonlari r JOIN Siparis_Detaylari sd ON sd.siparis_detay_id = r.siparis_detay_id JOIN Siparisler s ON s.siparis_id = sd.siparis_id JOIN Depo_Lokasyonlari l ON l.lokasyon_id = r.lokasyon_id LEFT JOIN Parti_Lotlar pl ON pl.lot_id = r.lot_id WHERE s.siparis_no = 'SIP-2027-0002' ORDER BY r.rezervasyon_id;
+-- ROLLBACK;
+-- Sonuç: (LOC-MRK-A010101, LOT-2026-001, 1000.000, AKTIF)
+
+-- Kontrol 9 (Zk-03): Onaydan sonra raftaki rezerve miktar 1000, kullanılabilir 1150 - 1000 = 150
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAYLANDI') WHERE siparis_no = 'SIP-2027-0002';
+-- SELECT fiziksel_miktar, rezerve_miktar, kullanilabilir_miktar FROM Stok_Bakiyeleri WHERE lokasyon_id = (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101') AND lot_id = (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-001');
+-- ROLLBACK;
+-- Sonuç: (1150.000, 1000.000, 150.000)
+
+-- Kontrol 10 (Zk-03): FEFO: son kullanma tarihi daha yakın ikinci bir ONAYLI lotta 300 adet varken önce o lot tüketilir, kalan 700 LOT-2026-001'den
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- INSERT INTO Parti_Lotlar (varyant_id, tedarikci_isletme_id, lot_no, uretim_tarihi, son_kullanma_tarihi, kalite_durumu) VALUES ((SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-S'), 1, 'LOT-DENEME-ERKEN', '2026-06-01', '2027-06-01', 'ONAYLI');
+-- INSERT INTO Stok_Sayimlari (sayim_no, depo_id, sayim_tipi, sorumlu_id, baslangic, durum) VALUES ('SAY-DENEME', (SELECT depo_id FROM Depolar WHERE kod = 'DEP-MRK-01'), 'SPOT', (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'), '2027-02-01 08:00:00+03', 'ONAYLANDI');
+-- INSERT INTO Stok_Sayim_Detaylari (sayim_id, lokasyon_id, varyant_id, lot_id, sistem_miktari, sayilan_miktar) VALUES ((SELECT sayim_id FROM Stok_Sayimlari WHERE sayim_no = 'SAY-DENEME'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010201'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-S'), (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-DENEME-ERKEN'), 0, 300);
+-- INSERT INTO Stok_Hareketleri (hareket_tipi_id, varyant_id, lokasyon_id, lot_id, miktar, sayim_detay_id, kullanici_id) SELECT (SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'SAYIM_FAZLA'), d.varyant_id, d.lokasyon_id, d.lot_id, 300, d.sayim_detay_id, (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin') FROM Stok_Sayim_Detaylari d JOIN Stok_Sayimlari s ON s.sayim_id = d.sayim_id WHERE s.sayim_no = 'SAY-DENEME';
+-- UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAYLANDI') WHERE siparis_no = 'SIP-2027-0002';
+-- SELECT l.barkod, pl.lot_no, r.miktar, r.durum FROM Stok_Rezervasyonlari r JOIN Siparis_Detaylari sd ON sd.siparis_detay_id = r.siparis_detay_id JOIN Siparisler s ON s.siparis_id = sd.siparis_id JOIN Depo_Lokasyonlari l ON l.lokasyon_id = r.lokasyon_id LEFT JOIN Parti_Lotlar pl ON pl.lot_id = r.lot_id WHERE s.siparis_no = 'SIP-2027-0002' ORDER BY r.rezervasyon_id;
+-- ROLLBACK;
+-- Sonuç: (LOC-MRK-A010201, LOT-DENEME-ERKEN, 300.000, AKTIF); (LOC-MRK-A010101, LOT-2026-001, 700.000, AKTIF)
+
+-- Kontrol 11 (Zk-03): Onaylanmış sipariş iptal edilince rezervasyon IPTAL olur, raftaki rezerve miktar yeniden 0
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAYLANDI') WHERE siparis_no = 'SIP-2027-0002';
+-- UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'IPTAL') WHERE siparis_no = 'SIP-2027-0002';
+-- SELECT r.durum, b.rezerve_miktar, b.kullanilabilir_miktar FROM Stok_Rezervasyonlari r JOIN Stok_Bakiyeleri b ON b.lokasyon_id = r.lokasyon_id AND b.lot_id = r.lot_id WHERE r.siparis_detay_id = (SELECT sd.siparis_detay_id FROM Siparis_Detaylari sd JOIN Siparisler s ON s.siparis_id = sd.siparis_id WHERE s.siparis_no = 'SIP-2027-0002' ORDER BY sd.siparis_detay_id LIMIT 1);
+-- ROLLBACK;
+-- Sonuç: (IPTAL, 0.000, 1150.000)
+
+-- Deneme 11 (Zk-03): Stoktan fazla sipariş onayı (2000 adet istenir, ONAYLI lotta 1150 var): hiçbir şey rezerve edilmez, durum değişmez
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- UPDATE Siparis_Detaylari SET miktar = 2000 WHERE siparis_detay_id = (SELECT sd.siparis_detay_id FROM Siparis_Detaylari sd JOIN Siparisler s ON s.siparis_id = sd.siparis_id WHERE s.siparis_no = 'SIP-2027-0002' ORDER BY sd.siparis_detay_id LIMIT 1);
+-- UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAYLANDI') WHERE siparis_no = 'SIP-2027-0002';
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  Sipariş (SIP-2027-0002) onaylanamaz: ELD-NTR-001-S için yeterli stok yok (istenen 2000.000, eksik 850.000)
+-- Tetiklenen Kısıt: trg_siparis_onay (tetikleyici: stok yetersizse onay geri alınır)
+
+-- Deneme 12 (Zk-03): KARANTINA lottaki eldiven M rezerve edilemez (soğuk depoda 595, merkezde 195 adet var ama lot ONAYLI değil)
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- INSERT INTO Siparis_Detaylari (siparis_id, varyant_id, birim_id, miktar, birim_fiyat, kdv_orani) VALUES ((SELECT siparis_id FROM Siparisler WHERE siparis_no = 'SIP-2027-0002'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-M'), (SELECT birim_id FROM Birimler WHERE kod = 'ADET'), 10, 14.50, 10);
+-- UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAYLANDI') WHERE siparis_no = 'SIP-2027-0002';
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  Sipariş (SIP-2027-0002) onaylanamaz: ELD-NTR-001-M için yeterli stok yok (istenen 10.000, eksik 10.000)
+-- Tetiklenen Kısıt: trg_siparis_onay (tetikleyici: vw_fefo_envanter yalnızca ONAYLI lotları verir)
+
+-- Deneme 13 (Zk-03): Cari risk limiti aşılırken onay: stok ayrılmadan önce trg_siparis_onay_risk reddeder
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- UPDATE Cari_Risk_Limitleri SET acik_hesap_limiti = 1000, cek_senet_limiti = 0 WHERE alacakli_isletme_id = 1 AND borclu_isletme_id = 2;
+-- UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAYLANDI') WHERE siparis_no = 'SIP-2027-0002';
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  Sipariş (SIP-2027-0002) onaylanamaz: cari risk limiti aşılıyor (bakiye 29650.00, sipariş 13800.00, limit 1000.00)
+-- Tetiklenen Kısıt: trg_siparis_onay_risk (tetikleyici: rezerve eden duruma girişte cari risk limiti)
+
+-- Kontrol 12 (Zk-03): Uygulama rolü (cari_app) rezervasyon tablosuna yazamaz ama siparişi onaylayınca rezervasyonu tetikleyici yazar
+-- BEGIN;
+-- SET LOCAL ROLE cari_app;
+-- SET LOCAL app.kullanici_id = '1';
+-- UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAYLANDI') WHERE siparis_no = 'SIP-2027-0002';
+-- SELECT count(*), sum(r.miktar) FROM Stok_Rezervasyonlari r JOIN Siparis_Detaylari sd ON sd.siparis_detay_id = r.siparis_detay_id JOIN Siparisler s ON s.siparis_id = sd.siparis_id WHERE s.siparis_no = 'SIP-2027-0002';
+-- ROLLBACK;
+-- Sonuç: (1, 1000.000)
