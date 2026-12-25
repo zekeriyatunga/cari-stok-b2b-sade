@@ -118,3 +118,63 @@ VALUES (
 -- SELECT (SELECT satir FROM once) AS yenilemeden_once, count(*) AS yenilemeden_sonra FROM mv_satis_karlilik;
 -- ROLLBACK;
 -- Sonuç: (1, 0)
+
+-- sp_irsaliyelerden_fatura_kes (Yo-17)
+-- Not: CALL argümanında alt sorgu kullanılamadığı için temiz kurulumdaki kimlikler yazılır:
+--      irsaliye 1 = IRS-2027-000001 (SEVK, onaylı), irsaliye 2 = IRS-2027-000002 (IADE, taslak).
+
+-- Kontrol 6 (Yo-17): IRS-2027-000001'den taslak fatura: 490 x 13,00 x 1,10 = 7007,00; cariye kayıt yazılmaz
+-- BEGIN;
+-- CALL sp_irsaliyelerden_fatura_kes(ARRAY[1], '2027-01-25', 45);
+-- SELECT f.fatura_tipi, f.durum, f.duzenleyen_isletme_id, f.alici_isletme_id, f.vade_tarihi, f.genel_toplam, (SELECT count(*) FROM Cari_Hareketler c WHERE c.fatura_id = f.fatura_id) AS cari_kaydi FROM Faturalar f ORDER BY f.fatura_id DESC LIMIT 1;
+-- ROLLBACK;
+-- Sonuç: (SATIS, TASLAK, 1, 2, 2027-03-11, 7007.00, 0)
+
+-- Kontrol 7 (Yo-17): Kalemler: 500 adedin 10'u FTR2026000001'de faturalandığı için 490 kalır (özel fiyat 13,00), 50 adet mal fazlası bedelsizdir
+-- BEGIN;
+-- CALL sp_irsaliyelerden_fatura_kes(ARRAY[1], '2027-01-25', 45);
+-- SELECT miktar, birim_fiyat, kdv_orani FROM Fatura_Detaylari WHERE fatura_id = (SELECT max(fatura_id) FROM Faturalar) ORDER BY irsaliye_detay_id;
+-- ROLLBACK;
+-- Sonuç: (490.000, 13.00, 10.00); (50.000, 0.00, 10.00)
+
+-- Kontrol 8 (Yo-17): Önceki fatura iptal edilince kalemin tamamı (500) yeniden faturalanabilir
+-- BEGIN;
+-- UPDATE Faturalar SET durum = 'IPTAL' WHERE fatura_no = 'FTR2026000001';
+-- CALL sp_irsaliyelerden_fatura_kes(ARRAY[1], '2027-01-25');
+-- SELECT max(miktar) FROM Fatura_Detaylari WHERE fatura_id = (SELECT max(fatura_id) FROM Faturalar);
+-- ROLLBACK;
+-- Sonuç: 500.000
+
+-- Kontrol 9 (Yo-17): İade irsaliyesinden IADE faturası: düzenleyen Marmara (2), alıcı Anadolu (1), fiyat yine Anadolu - Marmara özel fiyatı: 20 x 13,00 x 1,10
+-- BEGIN;
+-- UPDATE Irsaliyeler SET durum = 'ONAYLANDI' WHERE irsaliye_no = 'IRS-2027-000002';
+-- CALL sp_irsaliyelerden_fatura_kes(ARRAY[2], '2027-02-05');
+-- SELECT fatura_tipi, duzenleyen_isletme_id, alici_isletme_id, genel_toplam FROM Faturalar ORDER BY fatura_id DESC LIMIT 1;
+-- ROLLBACK;
+-- Sonuç: (IADE, 2, 1, 286.00)
+
+-- Deneme 5 (Yo-17): Aynı irsaliyeyi ikinci kez faturalama
+-- BEGIN;
+-- CALL sp_irsaliyelerden_fatura_kes(ARRAY[1], '2027-01-25');
+-- CALL sp_irsaliyelerden_fatura_kes(ARRAY[1], '2027-01-26');
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  İrsaliyelerde faturalanacak kalem kalmamış ({1})
+-- Tetiklenen Kısıt: sp_irsaliyelerden_fatura_kes (prosedür: faturalanmış miktar yeniden faturalanamaz)
+
+-- Deneme 6 (Yo-17): Taslak irsaliyeyi faturalama
+-- CALL sp_irsaliyelerden_fatura_kes(ARRAY[2], '2027-02-05');
+-- Hata Mesajı: ERROR:  Yalnızca ONAYLANDI durumundaki irsaliye faturalanır (IRS-2027-000002, durum: TASLAK)
+-- Tetiklenen Kısıt: sp_irsaliyelerden_fatura_kes (prosedür: irsaliye onaylı olmalı)
+
+-- Deneme 7 (Yo-17): Tarafları farklı iki irsaliyeyi tek faturada birleştirme
+-- BEGIN;
+-- UPDATE Irsaliyeler SET durum = 'ONAYLANDI' WHERE irsaliye_no = 'IRS-2027-000002';
+-- CALL sp_irsaliyelerden_fatura_kes(ARRAY[1, 2], '2027-02-05');
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  İrsaliyeler tek faturada birleştirilemez: gönderen, alıcı ve irsaliye tipi aynı olmalı
+-- Tetiklenen Kısıt: sp_irsaliyelerden_fatura_kes (prosedür: gönderen, alıcı ve tip aynı olmalı)
+
+-- Deneme 8 (Yo-17): Listede olmayan irsaliye
+-- CALL sp_irsaliyelerden_fatura_kes(ARRAY[1, 999], '2027-01-25');
+-- Hata Mesajı: ERROR:  İrsaliye listesi boş ya da listede olmayan bir irsaliye var ({1,999})
+-- Tetiklenen Kısıt: sp_irsaliyelerden_fatura_kes (prosedür: listedeki her irsaliye kayıtlı olmalı)
