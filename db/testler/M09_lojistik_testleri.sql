@@ -52,3 +52,62 @@
 -- Kontrol 2 (Yo-13): İade irsaliyesinin kalemi siparişsiz ve kaynak lokasyonsuz, yalnız hedef lokasyon dolu; platform dışı gönderen için böyle kalır
 -- SELECT d.siparis_detay_id, d.kaynak_lokasyon_id, l.barkod AS hedef, d.miktar FROM Irsaliye_Detaylari d JOIN Irsaliyeler i ON i.irsaliye_id = d.irsaliye_id JOIN Depo_Lokasyonlari l ON l.lokasyon_id = d.hedef_lokasyon_id WHERE i.irsaliye_no = 'IRS-2027-000002';
 -- Sonuç: (NULL, NULL, LOC-MRK-GENEL, 20.000)
+
+-- --- Tur 5 Test Senaryoları (Bu-11 ve Bu-12) ---
+-- Not: Bu ortamda .env / yerel PostgreSQL kimlik bilgileri bulunmadığından aşağıdaki denemeler çalıştırılamadı;
+--      yerel PostgreSQL'de çalıştırılıp gerçek hata metni kopyalanmalıdır.
+
+-- Deneme 8 (Bu-12): KARANTINA durumundaki lotu sevk etme (trg_sevk_uygunluk)
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- INSERT INTO Irsaliye_Detaylari (irsaliye_id, varyant_id, lot_id, birim_id, miktar, kaynak_lokasyon_id)
+-- VALUES (
+--     (SELECT irsaliye_id FROM Irsaliyeler WHERE irsaliye_no = 'IRS-2027-000001'),
+--     (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-M'),
+--     (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-002'),
+--     (SELECT birim_id FROM Birimler WHERE kod = 'ADET'),
+--     10,
+--     (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-SOG-S010101')
+-- );
+-- ROLLBACK;
+-- Beklenen: trg_sevk_uygunluk ('Yalnızca ONAYLI kalite durumundaki lotlar sevk edilebilir')
+
+-- Deneme 9 (Bu-12): RED durumundaki lotu sevk etme (trg_sevk_uygunluk)
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- INSERT INTO Irsaliye_Detaylari (irsaliye_id, varyant_id, lot_id, birim_id, miktar, kaynak_lokasyon_id)
+-- VALUES (
+--     (SELECT irsaliye_id FROM Irsaliyeler WHERE irsaliye_no = 'IRS-2027-000001'),
+--     (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'MSK-CER-3K-MAVI'),
+--     (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-003'),
+--     (SELECT birim_id FROM Birimler WHERE kod = 'ADET'),
+--     5,
+--     (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-GENEL')
+-- );
+-- ROLLBACK;
+-- Beklenen: trg_sevk_uygunluk ('Yalnızca ONAYLI kalite durumundaki lotlar sevk edilebilir')
+
+-- Deneme 10 (Bu-12): Sipariş miktarını aşan sevk (trg_sevk_uygunluk)
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- INSERT INTO Irsaliye_Detaylari (irsaliye_id, siparis_detay_id, varyant_id, lot_id, birim_id, miktar, kaynak_lokasyon_id)
+-- VALUES (
+--     (SELECT irsaliye_id FROM Irsaliyeler WHERE irsaliye_no = 'IRS-2027-000001'),
+--     (SELECT sd.siparis_detay_id FROM Siparis_Detaylari sd JOIN Siparisler s ON s.siparis_id = sd.siparis_id WHERE s.siparis_no = 'SIP-2027-0001' AND NOT sd.mal_fazlasi_mi ORDER BY sd.siparis_detay_id LIMIT 1),
+--     (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-S'),
+--     (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-001'),
+--     (SELECT birim_id FROM Birimler WHERE kod = 'ADET'),
+--     1,
+--     (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101')
+-- );
+-- ROLLBACK;
+-- Beklenen: trg_sevk_uygunluk ('Toplam sevk miktarı sipariş miktarını aşamaz')
+
+-- Kontrol 3 (Bu-11): İade irsaliyesinde mal kabul (teslim_alinan_miktar boştan doluya) IADE_GIRIS hareketi üretir
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- UPDATE Irsaliye_Detaylari SET teslim_alinan_miktar = 20
+--  WHERE irsaliye_id = (SELECT irsaliye_id FROM Irsaliyeler WHERE irsaliye_no = 'IRS-2027-000002');
+-- SELECT ht.kod, sh.miktar FROM Stok_Hareketleri sh JOIN Hareket_Tipleri ht ON ht.hareket_tipi_id = sh.hareket_tipi_id
+--  WHERE sh.irsaliye_detay_id IN (SELECT irsaliye_detay_id FROM Irsaliye_Detaylari WHERE irsaliye_id = (SELECT irsaliye_id FROM Irsaliyeler WHERE irsaliye_no = 'IRS-2027-000002'));
+-- ROLLBACK;
