@@ -2,7 +2,7 @@
 
 Bu dosya veri sözlüğünün 4. ve 5. bölümlerinin kopyasıdır (55 tabloya sadeleştirilmiş hâli). Her nesnenin sahibi sütunda yazılıdır.
 
-## Tetikleyiciler (19)
+## Tetikleyiciler (20)
 
 - **trg_kategori_dongu_engel** — Kategoriler BEFORE INSERT/UPDATE. Üst kategori zincirinde kaydın kendisi varsa (özyinelemeli sorgu) işlemi reddeder. *(Sahibi: Yoldas)*
 - **trg_fiyat_gecmisi** — Urun_Varyantlari AFTER UPDATE OF liste_fiyati. Eski ve yeni fiyatı Urun_Fiyat_Gecmisi'ne yazar. *(Sahibi: Yoldas)*
@@ -19,10 +19,10 @@ Bu dosya veri sözlüğünün 4. ve 5. bölümlerinin kopyasıdır (55 tabloya s
 - **trg_siparis_durum_tarihce** — Siparisler AFTER UPDATE OF durum_id. Geçişi Siparis_Durum_Tarihcesi'ne yazar. Kullanıcıyı `app.kullanici_id` oturum değişkeninden okur, boşsa işlemi reddeder. *(Sahibi: Zekeriya)*
 - **trg_rezervasyon_bakiye** — Stok_Rezervasyonlari AFTER INSERT/UPDATE/DELETE. İlgili (varyant, lokasyon, lot) bakiye satırının rezerve_miktar değerini AKTIF rezervasyonların toplamından yeniden hesaplar; varyant sipariş kaleminden okunur. Bakiye satırı olmayan yerden AKTIF rezervasyonu reddeder, fiziksel miktarı aşan rezervi CHECK kısıtı reddeder. *(Sahibi: Zekeriya)*
 - **trg_belge_toplam** — Teklif_Detaylari, Siparis_Detaylari, Fatura_Detaylari AFTER INSERT/UPDATE/DELETE. Başlıktaki genel_toplam'ı kalemlerden yeniden hesaplar (istisna a); belge tipini TG_TABLE_NAME ile ayırır. İskonto düşülmüş, KDV dahil tutardır; faturada tevkifat oranı kadar KDV düşülür (matrah x (1 + KDV x (1 - tevkifat))). *(Sahibi: Zekeriya)*
-- **trg_cari_risk_kontrol** — Siparisler BEFORE UPDATE OF durum_id. Onaya geçişte vw_cari_risk_durumu ile limiti kontrol eder; siparis_engelle_mi ise reddeder, değilse uyarı (NOTICE) verir. *(Sahibi: Emin)*
+- **trg_cari_risk_kontrol** — Siparisler BEFORE INSERT / UPDATE OF genel_toplam, alici_isletme_id, satici_isletme_id, para_birimi_id. Sipariş yazılırken ya da tutarı veya tarafları değişirken cari bakiye + sipariş tutarı limiti aşıyorsa siparis_engelle_mi ise reddeder, değilse uyarı (NOTICE) verir. Onay geçişindeki (durum_id) kontrolü trg_siparis_onay_risk yapar. *(Sahibi: Emin)*
 - **trg_fatura_onay_cari** — Faturalar AFTER UPDATE OF durum. ONAYLANDI: tek cari kayıt (SATIS, FIYAT_FARKI, KUR_FARKI alıcıya borç; IADE eski satıcıya karşı alacak). IPTAL: onaydaki kaydın tek ters kaydı. Kalemsiz (toplamı sıfır) fatura onaylanamaz; onaylı fatura taslağa, iptal edilmiş fatura başka duruma dönemez. *(Sahibi: Zekeriya)*
 - **trg_odeme_cari** — Odemeler AFTER INSERT / UPDATE OF durum. ONAYLANDI ödeme için parayı alan (alacaklı) ile ödeyen (borçlu) arasına alacak kaydı açar; iptalde tek ters kayıt yazar. İptal edilmiş ödeme yeniden onaylanamaz. *(Sahibi: Zekeriya)*
-- **trg_odeme_kontrol** — Odemeler BEFORE INSERT/UPDATE. Ödeme yöntemi çek/senet gerektiriyorsa cek_senet_id dolu, gerektirmiyorsa boş olmalı; seçilen kasa şubesi üzerinden ödeyen (veya alan) işletmeye ait olmalı; kasa ve banka hesabının para birimi ödemenin para birimiyle aynı olmalı. Bakiye kontrolü yapmaz. *(Sahibi: Emin)*
+- **trg_odeme_kontrol** — Odemeler BEFORE INSERT/UPDATE. Ödeme yöntemi çek/senet gerektiriyorsa cek_senet_id dolu, gerektirmiyorsa boş olmalı; seçilen kasa şubesi üzerinden ödeyen (veya alan) işletmeye ait olmalı; kasa ve banka hesabının para birimi ödemenin para birimiyle aynı olmalı. Bakiye kontrolü yapmaz. *(Sahibi: Zekeriya; sadeleştirmede hesap ve çek hareketi tetikleyicilerinin yerine yazıldı)*
 - **trg_odeme_kapatma_kontrol** — Odeme_Kapatmalari BEFORE INSERT/UPDATE. Kapatma toplamı ödeme tutarını, fatura için kapatılan toplam fatura tutarını aşamaz; taraflar aynı olmalı. *(Sahibi: Emin)*
 
 ## Fonksiyonlar, prosedürler, görünümler

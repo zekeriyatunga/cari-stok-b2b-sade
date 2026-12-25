@@ -4,74 +4,100 @@ Bu repo, 96 tabloluk v5 tasarımının 55 tabloya sadeleştirilmiş kopyasıdır
 
 ## 1. Geliştirme Ortamı Kurulumu (K-00)
 
+Aşağıdaki adımlar Tur 6'da (Zk-11) sıfır bir klasöre `git clone` yapılarak Windows 11 + PowerShell'de baştan sona denendi. Komutlar repo kök klasöründe çalıştırılır.
+
 ### 1.1. Gereksinimler
-- **PostgreSQL 15 veya üstü** (şema `UNIQUE NULLS NOT DISTINCT` ve `btree_gist` kullanır). Sürümü `python -m app.db_test` komutu yazdırır; 15'ten küçükse PostgreSQL'i yükseltin.
-- **Python 3**, **Git**, **pgAdmin**.
+- **PostgreSQL 15 veya üstü** (şema `UNIQUE NULLS NOT DISTINCT` ve `btree_gist` kullanır). Kurulumda "contrib / ek paketler" seçili kalmalı.
+- **Python 3.10+**, **Git**; isteğe bağlı **pgAdmin**.
+- `psql` PATH'te değilse PowerShell'de o oturum için ekleyin (sürüm numarasını kendi kurulumunuza göre değiştirin):
+  ```powershell
+  $env:PATH = "C:\Program Files\PostgreSQL\15\bin;" + $env:PATH
+  psql --version
+  ```
 
-### 1.2. Sanal Ortam (Virtual Environment)
-
-#### Windows için:
-```bash
+### 1.2. Projeyi indirme ve sanal ortam
+```powershell
+git clone https://github.com/zekeriyatunga/cari-stok-b2b-sade.git
+cd cari-stok-b2b-sade
 python -m venv venv
-# Windows PowerShell için:
-.\venv\Scripts\Activate.ps1
-# Komut İstemi (CMD) için (PowerShell izin hatası verirse):
-venv\Scripts\activate
-# Git Bash için:
-source venv/Scripts/activate
-
+.\venv\Scripts\Activate.ps1        # CMD: venv\Scripts\activate   Git Bash: source venv/Scripts/activate
 pip install -r requirements.txt
+Copy-Item .env.example .env        # CMD: copy .env.example .env
 ```
+> PowerShell `Activate.ps1` için "running scripts is disabled" derse: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` ya da CMD satırını kullanın.
 
-#### Mac için kurulum (Yoldaş):
+#### Mac için (Yoldaş):
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 pip3 install -r requirements.txt
 cp .env.example .env
 ```
-> **Not (Mac / Postgres.app):** Postgres.app kullanıyorsan `.env` içinde `DB_USER` Mac kullanıcı adındır, `DB_PASSWORD` boş kalır.
+> **Not (Mac / Postgres.app):** Aşağıdaki `psql -U postgres` komutlarında `-U postgres` yerine Mac kullanıcı adınızı yazın (ya da hiç yazmayın).
 
-### 1.3. Çevre Değişkenleri (`.env`)
-Kök dizindeki `.env.example` dosyasını kopyalayıp `.env` adında yeni bir dosya oluşturun ve yerel PostgreSQL bilgilerinizi girin:
+### 1.3. Veritabanını kurma
+1. **UTF8** kodlamalı boş veritabanı:
+   ```powershell
+   psql -U postgres -c "CREATE DATABASE cari_stok ENCODING 'UTF8'"
+   ```
+2. Şema (55 tablo, tetikleyiciler, görünümler, yetkiler). `kur.sql` ilk hatada durur (`ON_ERROR_STOP`); hata mesajı hangi dosyada çıktığını yazar:
+   ```powershell
+   psql -U postgres -d cari_stok -f db/kur.sql
+   ```
+   "does not exist, skipping" ile biten NOTICE satırları normaldir.
+3. Örnek veriler (13 dosya, modül sırasıyla; tek komut):
+   ```powershell
+   psql -U postgres -d cari_stok -f db/ornek_veri_yukle.sql
+   ```
+   Dosyaları tek tek çalıştıracaksanız sıra `db/ornek_veri_yukle.sql` içindeki gibi olmalı ve her birine `-v ON_ERROR_STOP=1` eklenmeli; yoksa bir hata ekrandan kayar ve sonraki dosyalar eksik veriyle yüklenir.
+4. Uygulamanın giriş rolü. Flask süper kullanıcıyla değil, `kur.sql`'in açtığı `cari_app` grubuna üye bir rolle bağlanır. Şifreyi kendiniz seçin ve aynısını `.env` dosyasındaki `DB_PASSWORD` satırına yazın (rol kümeye aittir; makinede bir kez açılır, `sifirla.sql` silmez):
+   ```powershell
+   psql -U postgres -c "CREATE ROLE cari_web LOGIN PASSWORD 'kendi_sifren' IN ROLE cari_app"
+   ```
+- **Baştan kurmak:** `psql -U postgres -d cari_stok -f db/sifirla.sql` şemayı tamamen siler; ardından 2. ve 3. adımlar tekrarlanır. `kur.sql` boş veritabanı ister, dolu şemaya ikinci kez çalıştırılırsa "already exists" hatasıyla durur.
+- **pgAdmin / SQL Shell ile:** "SQL Shell (psql)" açıp `\cd C:/proje/yolu` (düz eğik çizgi), `\c cari_stok`, `\i db/kur.sql`, `\i db/ornek_veri_yukle.sql` yazın.
+- **Yedekten kurmak (alternatif):** `db/yedek/cari_stok_ornek_veri.sql` örnek veriyle dolu hazır yedektir. Boş bir UTF8 veritabanına:
+  ```powershell
+  psql -U postgres -d cari_stok -v ON_ERROR_STOP=1 -f db/yedek/cari_stok_ornek_veri.sql
+  psql -U postgres -d cari_stok -f db/05_yetkiler/yetkiler.sql
+  ```
+  Yedek şemanın o anki hâlidir; şema veya örnek veri değişince asıl kaynak `db/kur.sql` ve `db/02_ornek_veri/`'dir.
+
+### 1.4. Çevre değişkenleri (`.env`)
+`.env.example`'dan kopyaladığınız `.env` dosyasını düzenleyin:
 ```env
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=cari_stok
-DB_USER=postgres
-DB_PASSWORD=kendi_yerel_sifreniz
+DB_USER=cari_web
+DB_PASSWORD=kendi_sifren          # 1.3'te CREATE ROLE ile verdiğiniz şifre
 SECRET_KEY=rastgele_uzun_bir_metin
 ```
+Bağlantıyı ve sunucu sürümünü doğrulayın; `[BAŞARILI]` ve `PostgreSQL 15` veya üstü görmelisiniz:
+```powershell
+python -m app.db_test
+```
 
-### 1.4. Veritabanının Hazırlanması ve Tabloları Kurma
-1. pgAdmin veya `psql` ile yerel makinenizde **UTF8** kodlamasıyla `cari_stok` adında boş bir veritabanı açın (pgAdmin'de *Definition* sekmesi → *Encoding: UTF8*):
-   ```sql
-   CREATE DATABASE cari_stok ENCODING 'UTF8';
-   ```
-2. Bağlantıyı ve PostgreSQL sürümünü (15+) doğrulamak için proje kök dizininde şu komutu çalıştırın:
-   ```bash
-   python -m app.db_test
-   ```
-   Ekranda `[BAŞARILI]` çıktısını ve sunucu sürümünü görmelisiniz.
-3. Tabloları kurmak için repo kök klasöründeyken:
-   ```bash
-   psql -d cari_stok -f db/kur.sql
-   ```
-   - Windows'ta `psql` PATH'te değilse **"SQL Shell (psql)"** açın, sırayla `\cd C:/proje/yolu`, `\c cari_stok`, `\i db/kur.sql` yazın (yolda düz eğik çizgi `/` kullanın). Komut satırında `-U postgres` eklemeniz gerekebilir.
-   - Baştan başlamak (şemayı sıfırlamak) için önce `db/sifirla.sql` dosyasını aynı şekilde çalıştırın.
-   - `kur.sql` ilk hatada durur (`ON_ERROR_STOP`). Hata mesajının hangi dosyada çıktığına bakın.
-
-### 1.5. Uygulamayı Çalıştırma
-`db/kur.sql` ile tablolar, ardından `db/02_ornek_veri` altındaki M01, M02 ve M03 verileri yüklendikten sonra:
-```bash
+### 1.5. Uygulamayı çalıştırma
+```powershell
 python run.py
 ```
-Tarayıcıda `http://127.0.0.1:5000` adresi giriş sayfasını açar. Deneme kullanıcıları `db/02_ornek_veri/M03_rbac_veri.sql` dosyasındadır.
+Tarayıcıda `http://127.0.0.1:5000` giriş sayfasını açar. Deneme kullanıcıları ve şifreleri `db/02_ornek_veri/M03_rbac_veri.sql` dosyasındadır (yalnızca geliştirme ortamı içindir). Giriş sonrası ekranlar: Siparişler (liste, yeni, detay), Stok giriş/çıkış ve bakiye, Ürünler (liste, yeni).
 
-### 1.6. Sık Görülen Sorunlar
+### 1.6. Uçtan uca demo
+Örnek veri yüklendikten sonra tekliften ödeme kapatmaya kadar bütün akış ve "kural reddediyor" anları:
+```powershell
+psql -U postgres -d cari_stok -f db/testler/E2E_demo.sql
+```
+Betik sonda ROLLBACK yapar; veritabanını değiştirmez, tekrar çalıştırılabilir.
+
+### 1.7. Sık görülen sorunlar
 - Türkçe Windows'ta bağlantı hatası `UnicodeDecodeError ... 0xfd` gibi görünebilir. Bu genelde şifre yanlış, veritabanı adı yanlış ya da PostgreSQL servisi kapalı demektir. Önce `.env` dosyasına bakın.
-- `extension "btree_gist" is not available` hatası PostgreSQL'in eksik kurulduğunu gösterir; kurulumu "contrib/ek paketler" dahil yenileyin.
-- Bir tablo dosyası `"relation ... does not exist"` derse, o tablonun bağlı olduğu üst tablo henüz repoya gelmemiştir: `git pull origin main` yapın.
+- `password authentication failed for user "cari_web"` / `role "cari_web" does not exist`: 1.3'teki 4. adım yapılmamış ya da şifre `.env` ile aynı değil.
+- `extension "btree_gist" is not available`: PostgreSQL ek paketler olmadan kurulmuş; kurulumu "contrib" dahil yenileyin.
+- `relation ... does not exist` (kur.sql sırasında): repo eksik çekilmiş; `git pull origin main` yapın. Örnek veri sırasında çıkıyorsa dosyalar sırasız çalıştırılmıştır, `db/ornek_veri_yukle.sql` kullanın.
+- `already exists` (kur.sql sırasında): şema zaten kurulu; önce `db/sifirla.sql`.
+- Türkçe karakterler bozuk görünüyorsa (Ã¼, Ä±): veritabanı UTF8 açılmamıştır (`\l` ile bakın) ya da dosya psql dışında başka kodlamayla çalıştırılmıştır. `kur.sql` ve `ornek_veri_yukle.sql` `\encoding UTF8` ile başlar.
 
 ---
 
@@ -79,8 +105,9 @@ Tarayıcıda `http://127.0.0.1:5000` adresi giriş sayfasını açar. Deneme kul
 
 - **Modül Bazlı Veri Sözlüğü (`docs/veri_sozlugu/`):** 13 modül ve 55 tablonun tüm sütun, veri tipi ve kısıt tanımları `docs/veri_sozlugu/` altındaki Markdown dosyalarında yazılıdır. Tablo yazarken yalnızca kendi modülünüzün dosyasını açıp oradaki sütun listesine birebir uyun.
 - **Resmi Proje Belgeleri (`docs/`):**
-  - `docs/Veritabani_Proje_Analiz_Formu_Cari_Stok_v5.docx`
-  - `docs/Ek_Veri_Sozlugu_ve_Uygulama_Plani_v5.docx`
+  - `docs/Veritabani_Proje_Analiz_Formu.docx`
+  - `docs/Ek_Veri_Sozlugu_ve_Uygulama_Plani_55_tablo.docx`
+  - Tetikleyici, fonksiyon, prosedür ve görünümlerin listesi ve sahipleri: `docs/veri_sozlugu/00_nesneler.md`
 - **Tur Görev Kartları ve Plan (`docs/tur_gorevleri/`):** Her turun kişisel görev kartları ve tur takvimi bu klasörde paylaşılır.
 
 ---
