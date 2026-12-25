@@ -79,3 +79,8 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- şifre doğrulama (fn_kimlik_dogrul
 \i db/03_view/vw_cari_bakiye.sql
 \i db/03_view/vw_cari_risk_durumu.sql
 \i db/04_fonksiyon_trigger/trg_cari_risk_kontrol.sql
+
+\i db/03_view/vw_fatura_odeme_durumu.sql
+\i db/03_view/vw_kasa_banka_bakiye.sql
+\i db/03_view/vw_cek_senet_portfoy.sql
+\i db/03_view/vw_cari_yaslandirma.sql
