@@ -105,3 +105,62 @@ def hareket():
     with baglanti.cursor() as cur:
         secenekler = _secenekler(cur)
     return render_template("stok_hareket.html", form=request.form, **secenekler), (400 if request.method == "POST" else 200)
+
+
+@stok_bp.route("/bakiye")
+@giris_gerekli
+def bakiye():
+    """Giriş yapmış işletmenin depo ve varyant bazlı stok bakiyelerini vw_depo_stok üzerinden listeler."""
+    isletme = session["isletme_id"]
+    depo_param = request.args.get("depo_id", "").strip()
+    secili_depo = None
+    if depo_param:
+        try:
+            secili_depo = int(depo_param)
+        except ValueError:
+            flash("Geçersiz depo seçimi.")
+
+    baglanti = istek_baglantisi()
+    with baglanti.cursor() as cur:
+        cur.execute(
+            """
+            SELECT d.depo_id, d.kod || ' — ' || d.ad
+              FROM Depolar d
+              JOIN Isletme_Subeleri s ON s.sube_id = d.sube_id
+             WHERE s.isletme_id = %s
+             ORDER BY d.kod
+            """,
+            (isletme,),
+        )
+        depolar = cur.fetchall()
+
+        if secili_depo is not None:
+            cur.execute(
+                """
+                SELECT depo_kodu, depo_adi, sku, urun_adi, varyant_adi, birim_kodu,
+                       fiziksel_miktar, rezerve_miktar, kullanilabilir_miktar
+                  FROM vw_depo_stok
+                 WHERE isletme_id = %s AND depo_id = %s
+                 ORDER BY depo_kodu, sku
+                """,
+                (isletme, secili_depo),
+            )
+        else:
+            cur.execute(
+                """
+                SELECT depo_kodu, depo_adi, sku, urun_adi, varyant_adi, birim_kodu,
+                       fiziksel_miktar, rezerve_miktar, kullanilabilir_miktar
+                  FROM vw_depo_stok
+                 WHERE isletme_id = %s
+                 ORDER BY depo_kodu, sku
+                """,
+                (isletme,),
+            )
+        bakiyeler = cur.fetchall()
+
+    return render_template(
+        "stok_bakiye.html",
+        depolar=depolar,
+        secili_depo=secili_depo,
+        bakiyeler=bakiyeler,
+    )

@@ -92,3 +92,29 @@
 -- Hata Mesajı: ERROR: cannot insert a non-DEFAULT value into column "kullanilabilir_miktar"
 -- Detay: Column "kullanilabilir_miktar" is a generated column.
 -- Tetiklenen Kısıt: GENERATED ALWAYS AS (fiziksel_miktar - rezerve_miktar) STORED tanımı
+
+-- --- Tur 5 Test Senaryoları (Bu-09 ve Bu-14) ---
+
+-- Deneme 16 (Bu-09): Bakiyeden fazla çıkış hareketi ekleme (trg_stok_hareket_bakiye -> chk_stok_bakiyeleri_fiziksel)
+-- BEGIN;
+-- INSERT INTO Stok_Hareketleri (hareket_tipi_id, varyant_id, lokasyon_id, lot_id, miktar, sayim_detay_id, kullanici_id)
+-- VALUES (
+--     (SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'SAYIM_EKSIK'),
+--     (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'TRM-DIJ-01-STD'),
+--     (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010201'),
+--     NULL, 99999.000,
+--     (SELECT sd.sayim_detay_id FROM Stok_Sayim_Detaylari sd JOIN Depo_Lokasyonlari l ON l.lokasyon_id = sd.lokasyon_id WHERE l.barkod = 'LOC-MRK-A010201' LIMIT 1),
+--     (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin')
+-- );
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  new row for relation "stok_bakiyeleri" violates check constraint "chk_stok_bakiyeleri_fiziksel"
+-- Detay: DETAIL:  Failing row contains (2, 4, 3, null, -99959.000, 0.000, -99959.000).
+-- Tetiklenen Kısıt: chk_stok_bakiyeleri_fiziksel (CHECK fiziksel_miktar >= 0), trg_stok_hareket_bakiye üzerinden
+
+-- Kontrol 1 (Bu-14): vw_depo_stok görünümü depo ve varyant bazlı özet (TRF-2027-0002 ile 195 adet eldiven M merkeze geçti)
+-- SELECT depo_kodu, sku, fiziksel_miktar, rezerve_miktar, kullanilabilir_miktar FROM vw_depo_stok ORDER BY depo_kodu, sku;
+-- Sonuç: (DEP-MRK-01, ELD-NTR-001-M, 195.000, 0.000, 195.000); (DEP-MRK-01, ELD-NTR-001-S, 1150.000, 0.000, 1150.000); (DEP-MRK-01, TRM-DIJ-01-STD, 40.000, 0.000, 40.000); (DEP-SOG-01, ELD-NTR-001-M, 595.000, 0.000, 595.000)
+
+-- Kontrol 2 (Bu-14): vw_fefo_envanter görünümü yalnız ONAYLI ve kullanılabilir > 0 lotları SKT sırasıyla döndürür
+-- SELECT depo_kodu, lokasyon_barkod, sku, lot_no, son_kullanma_tarihi, kullanilabilir_miktar FROM vw_fefo_envanter;
+-- Sonuç: (DEP-MRK-01, LOC-MRK-A010101, ELD-NTR-001-S, LOT-2026-001, 2028-01-10, 1150.000)
