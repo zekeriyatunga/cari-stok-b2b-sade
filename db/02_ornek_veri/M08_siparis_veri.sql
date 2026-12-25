@@ -90,13 +90,14 @@ INSERT INTO Siparis_Durum_Tarihcesi (siparis_id, eski_durum_id, yeni_durum_id, k
     (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin')
 );
 
--- 5. Stok_Rezervasyonlari (60) — onaylanan siparişin 1. kalemi için aktif rezervasyon
+-- 5. Stok_Rezervasyonlari (60) — onaylanan siparişin 1. kalemi için LOT-2026-001 rafından aktif rezervasyon
+-- Not: trg_rezervasyon_bakiye, bu rafın Stok_Bakiyeleri.rezerve_miktar değerini 500 yapar.
 INSERT INTO Stok_Rezervasyonlari (siparis_detay_id, lokasyon_id, lot_id, miktar, durum) VALUES
 (
     (SELECT sd.siparis_detay_id FROM Siparis_Detaylari sd
        JOIN Siparisler s ON s.siparis_id = sd.siparis_id
       WHERE s.siparis_no = 'SIP-2027-0001' ORDER BY sd.siparis_detay_id LIMIT 1),
-    (SELECT lokasyon_id FROM Depo_Lokasyonlari ORDER BY lokasyon_id LIMIT 1),
-    NULL,
+    (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101'),
+    (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-001'),
     500.000, 'AKTIF'
 );

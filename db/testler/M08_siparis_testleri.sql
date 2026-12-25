@@ -67,3 +67,34 @@
 -- Deneme 8 (Tur4): app.kullanici_id ayarlanmadan sipariş durumunu değiştirme
 -- UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAY_BEKLIYOR') WHERE siparis_no = 'SIP-2027-0002';
 -- Hata Mesajı: ERROR: Sipariş durumu değiştirilemedi: app.kullanici_id ayarlanmamış
+
+-- trg_rezervasyon_bakiye (Zk-02): AKTIF rezervasyon toplamı Stok_Bakiyeleri.rezerve_miktar'a yansır
+
+-- Kontrol 3 (Zk-02): Örnek veriden sonra raftaki rezerve miktar AKTIF rezervasyonla aynı (1200 fiziksel, 500 rezerve)
+-- SELECT fiziksel_miktar, rezerve_miktar, kullanilabilir_miktar FROM Stok_Bakiyeleri WHERE lokasyon_id = (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101') AND lot_id = (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-001');
+-- Sonuç: (1200.000, 500.000, 700.000)
+
+-- Kontrol 4 (Zk-02): 2. kalem için 50 adet yeni rezervasyon rezerve miktarı artırır
+-- BEGIN;
+-- INSERT INTO Stok_Rezervasyonlari (siparis_detay_id, lokasyon_id, lot_id, miktar) VALUES ((SELECT sd.siparis_detay_id FROM Siparis_Detaylari sd JOIN Siparisler s ON s.siparis_id = sd.siparis_id WHERE s.siparis_no = 'SIP-2027-0001' ORDER BY sd.siparis_detay_id OFFSET 1 LIMIT 1), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101'), (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-001'), 50);
+-- SELECT fiziksel_miktar, rezerve_miktar, kullanilabilir_miktar FROM Stok_Bakiyeleri WHERE lokasyon_id = (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101') AND lot_id = (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-001');
+-- ROLLBACK;
+-- Sonuç: (1200.000, 550.000, 650.000)
+
+-- Kontrol 5 (Zk-02): Rezervasyon SEVK olunca rezerve miktar düşer, fiziksel miktar değişmez (stok hareketle düşer)
+-- BEGIN;
+-- UPDATE Stok_Rezervasyonlari SET durum = 'SEVK' WHERE siparis_detay_id = (SELECT sd.siparis_detay_id FROM Siparis_Detaylari sd JOIN Siparisler s ON s.siparis_id = sd.siparis_id WHERE s.siparis_no = 'SIP-2027-0001' ORDER BY sd.siparis_detay_id LIMIT 1);
+-- SELECT fiziksel_miktar, rezerve_miktar, kullanilabilir_miktar FROM Stok_Bakiyeleri WHERE lokasyon_id = (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101') AND lot_id = (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-001');
+-- ROLLBACK;
+-- Sonuç: (1200.000, 0.000, 1200.000)
+
+-- Deneme 9 (Zk-02): Fiziksel stoktan fazla rezervasyon (1200 fiziksel, 500 rezerve varken 800 daha)
+-- INSERT INTO Stok_Rezervasyonlari (siparis_detay_id, lokasyon_id, lot_id, miktar) VALUES ((SELECT sd.siparis_detay_id FROM Siparis_Detaylari sd JOIN Siparisler s ON s.siparis_id = sd.siparis_id WHERE s.siparis_no = 'SIP-2027-0001' ORDER BY sd.siparis_detay_id OFFSET 1 LIMIT 1), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101'), (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-001'), 800);
+-- Hata Mesajı: ERROR:  new row for relation "stok_bakiyeleri" violates check constraint "chk_stok_bakiyeleri_rezerve_fiziksel"
+-- Detay: DETAIL:  Failing row contains (1, 1, 2, 1, 1200.000, 1300.000, -100.000).
+-- Tetiklenen Kısıt: chk_stok_bakiyeleri_rezerve_fiziksel (CHECK rezerve_miktar <= fiziksel_miktar), trg_rezervasyon_bakiye üzerinden
+
+-- Deneme 10 (Zk-02): Stok bakiyesi olmayan raftan rezervasyon (eldiven S, GENEL lokasyonda stok yok)
+-- INSERT INTO Stok_Rezervasyonlari (siparis_detay_id, lokasyon_id, miktar) VALUES ((SELECT sd.siparis_detay_id FROM Siparis_Detaylari sd JOIN Siparisler s ON s.siparis_id = sd.siparis_id WHERE s.siparis_no = 'SIP-2027-0001' ORDER BY sd.siparis_detay_id OFFSET 1 LIMIT 1), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-GENEL'), 10);
+-- Hata Mesajı: ERROR:  Rezervasyon yapılamadı: varyant_id=1, lokasyon_id=1, lot_id=yok için stok bakiyesi yok
+-- Tetiklenen Kısıt: trg_rezervasyon_bakiye (tetikleyici: rezervasyonun bakiye satırı yok)
