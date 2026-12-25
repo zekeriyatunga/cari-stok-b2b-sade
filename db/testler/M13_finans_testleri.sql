@@ -309,3 +309,74 @@ UPDATE Siparisler
 -- ROLLBACK;
 -- Hata Mesajı: ERROR:  Fatura (FTR2026000002) onaylanamadı: kalemi yok ya da toplamı sıfır
 -- Tetiklenen Kısıt: trg_fatura_onay_cari (tetikleyici: toplamı sıfır olan fatura onaylanamaz)
+
+-- ============================================================================
+-- Yo-18: sp_odeme_kaydet (ödeme ve fatura kapatmaları tek transaction'da)
+-- Not: CALL argümanında alt sorgu kullanılamadığı için temiz kurulumdaki kimlikler yazılır:
+--      işletme 1 = Anadolu, 2 = Marmara; yöntem 2 = NAKIT, 6 = SENET; para birimi 1 = TRY, 2 = USD; kasa 1 = KASA-001;
+--      fatura 1 = FTR2026000001 (onaylı, 4650,00), fatura 2 = FTR2026000002 (taslak, 960,00); senet 2 = PRT-2027-0002.
+-- ============================================================================
+
+-- Kontrol 8 (Yo-18): Marmara 5000 TL nakit öder, bir ödeme iki faturayı kapatır: ilki tamamen, ikincisi 350 TL kısmen
+-- BEGIN;
+-- UPDATE Faturalar SET durum = 'ONAYLANDI' WHERE fatura_no = 'FTR2026000002';
+-- CALL sp_odeme_kaydet(p_odeyen_id => 2, p_alan_id => 1, p_yontem_id => 2, p_para_birimi_id => 1, p_tutar => 5000, p_odeme_tarihi => '2027-02-01', p_fatura_idler => ARRAY[1, 2], p_kapatma_tutarlari => ARRAY[4650, 350], p_alan_kasa_id => 1);
+-- SELECT fatura_no, odenen_tutar, kalan_tutar, odeme_durumu FROM vw_fatura_odeme_durumu ORDER BY fatura_no;
+-- ROLLBACK;
+-- Sonuç: (FTR2026000001, 4650.00, 0.00, ODENDI); (FTR2026000002, 350.00, 610.00, KISMI)
+
+-- Kontrol 9 (Yo-18): Ödemenin cari kaydını trg_odeme_cari tek satır alacak olarak açar
+-- BEGIN;
+-- CALL sp_odeme_kaydet(p_odeyen_id => 2, p_alan_id => 1, p_yontem_id => 2, p_para_birimi_id => 1, p_tutar => 4650, p_odeme_tarihi => '2027-02-01', p_fatura_idler => ARRAY[1], p_kapatma_tutarlari => ARRAY[4650], p_alan_kasa_id => 1);
+-- SELECT alacakli_isletme_id, borclu_isletme_id, borc_tutari, alacak_tutari FROM Cari_Hareketler WHERE odeme_id = (SELECT max(odeme_id) FROM Odemeler);
+-- ROLLBACK;
+-- Sonuç: (1, 2, 0.00, 4650.00)
+
+-- Kontrol 10 (Yo-18): Kapatma reddedilince ödeme de kaydedilmez (yarım kayıt kalmaz)
+-- BEGIN;
+-- DO $$ DECLARE v_id INT; BEGIN CALL sp_odeme_kaydet(p_odeyen_id => 2, p_alan_id => 1, p_yontem_id => 2, p_para_birimi_id => 1, p_tutar => 9000, p_odeme_tarihi => '2027-02-01', p_fatura_idler => ARRAY[1], p_kapatma_tutarlari => ARRAY[9000], p_alan_kasa_id => 1, p_dekont_no => 'DKT-DENEME', p_odeme_id => v_id); EXCEPTION WHEN raise_exception THEN NULL; END $$;
+-- SELECT count(*) FROM Odemeler WHERE dekont_no = 'DKT-DENEME';
+-- ROLLBACK;
+-- Sonuç: 0
+
+-- Kontrol 11 (Yo-18): Senetle ve faturaya bağlanmadan (avans) ödeme kaydedilir
+-- BEGIN;
+-- CALL sp_odeme_kaydet(p_odeyen_id => 2, p_alan_id => 1, p_yontem_id => 6, p_para_birimi_id => 1, p_tutar => 8000, p_odeme_tarihi => '2027-02-01', p_cek_senet_id => 2);
+-- SELECT tutar, cek_senet_id, durum, (SELECT count(*) FROM Odeme_Kapatmalari k WHERE k.odeme_id = o.odeme_id) AS kapatma FROM Odemeler o ORDER BY odeme_id DESC LIMIT 1;
+-- ROLLBACK;
+-- Sonuç: (8000.00, 2, ONAYLANDI, 0)
+
+-- Deneme 25 (Yo-18): Kapatma toplamı ödeme tutarından büyük
+-- CALL sp_odeme_kaydet(p_odeyen_id => 2, p_alan_id => 1, p_yontem_id => 2, p_para_birimi_id => 1, p_tutar => 1000, p_fatura_idler => ARRAY[1], p_kapatma_tutarlari => ARRAY[1500], p_alan_kasa_id => 1);
+-- Hata Mesajı: ERROR:  Kapatma toplamı (1500) ödeme tutarını (1000) aşamaz
+-- Tetiklenen Kısıt: sp_odeme_kaydet (prosedür: kapatma toplamı ödeme tutarını aşamaz)
+
+-- Deneme 26 (Yo-18): Faturanın tutarından fazlasını kapatma
+-- CALL sp_odeme_kaydet(p_odeyen_id => 2, p_alan_id => 1, p_yontem_id => 2, p_para_birimi_id => 1, p_tutar => 9000, p_fatura_idler => ARRAY[1], p_kapatma_tutarlari => ARRAY[9000], p_alan_kasa_id => 1);
+-- Hata Mesajı: ERROR:  Fatura tutarı aşıldı: Kapatma toplamı (9000.00) fatura genel toplamını (4650.00) geçemez.
+-- Tetiklenen Kısıt: trg_odeme_kapatma_kontrol (tetikleyici: kapatma toplamı fatura tutarını aşamaz)
+
+-- Deneme 27 (Yo-18): Taslak faturayı kapatma (cariye henüz yazılmamış borç)
+-- CALL sp_odeme_kaydet(p_odeyen_id => 2, p_alan_id => 1, p_yontem_id => 2, p_para_birimi_id => 1, p_tutar => 960, p_fatura_idler => ARRAY[2], p_kapatma_tutarlari => ARRAY[960], p_alan_kasa_id => 1);
+-- Hata Mesajı: ERROR:  Fatura (fatura_id=2) kapatılamaz: onaylı bir fatura olmalı ve para birimi ödemeyle aynı olmalı
+-- Tetiklenen Kısıt: sp_odeme_kaydet (prosedür: yalnızca onaylı fatura kapatılır)
+
+-- Deneme 28 (Yo-18): Dolar ödemesiyle TL faturayı kapatma
+-- CALL sp_odeme_kaydet(p_odeyen_id => 2, p_alan_id => 1, p_yontem_id => 2, p_para_birimi_id => 2, p_tutar => 100, p_odeme_tarihi => '2027-02-01', p_fatura_idler => ARRAY[1], p_kapatma_tutarlari => ARRAY[100]);
+-- Hata Mesajı: ERROR:  Fatura (fatura_id=1) kapatılamaz: onaylı bir fatura olmalı ve para birimi ödemeyle aynı olmalı
+-- Tetiklenen Kısıt: sp_odeme_kaydet (prosedür: fatura ve ödeme aynı para biriminde olmalı)
+
+-- Deneme 29 (Yo-18): Faturanın düzenleyenine değil alıcısına ödeme yaparak faturayı kapatma
+-- CALL sp_odeme_kaydet(p_odeyen_id => 1, p_alan_id => 2, p_yontem_id => 2, p_para_birimi_id => 1, p_tutar => 100, p_fatura_idler => ARRAY[1], p_kapatma_tutarlari => ARRAY[100]);
+-- Hata Mesajı: ERROR:  Taraf uyumsuzluğu: Ödeyen (1) fatura alıcısı (2) ve alan (2) fatura düzenleyeni (1) olmalıdır.
+-- Tetiklenen Kısıt: trg_odeme_kapatma_kontrol (tetikleyici: ödeyen faturanın alıcısı, alan düzenleyeni olmalı)
+
+-- Deneme 30 (Yo-18): Senet yöntemiyle evrak vermeden ödeme
+-- CALL sp_odeme_kaydet(p_odeyen_id => 2, p_alan_id => 1, p_yontem_id => 6, p_para_birimi_id => 1, p_tutar => 8000);
+-- Hata Mesajı: ERROR:  SENET yöntemiyle yapılan ödemede cek_senet_id boş olamaz
+-- Tetiklenen Kısıt: trg_odeme_kontrol (tetikleyici: yöntem çek/senet gerektiriyor, cek_senet_id boş)
+
+-- Deneme 31 (Yo-18): İki fatura için tek kapatma tutarı verme
+-- CALL sp_odeme_kaydet(p_odeyen_id => 2, p_alan_id => 1, p_yontem_id => 2, p_para_birimi_id => 1, p_tutar => 5000, p_fatura_idler => ARRAY[1, 2], p_kapatma_tutarlari => ARRAY[4650], p_alan_kasa_id => 1);
+-- Hata Mesajı: ERROR:  Her fatura için bir kapatma tutarı verilmeli (fatura: 2, tutar: 1)
+-- Tetiklenen Kısıt: sp_odeme_kaydet (prosedür: fatura ve tutar dizileri aynı uzunlukta olmalı)
