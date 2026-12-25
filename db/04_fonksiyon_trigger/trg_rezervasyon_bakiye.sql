@@ -51,6 +51,9 @@ $$;
 CREATE OR REPLACE FUNCTION fn_rezervasyon_bakiye()
 RETURNS trigger
 LANGUAGE plpgsql
+-- Uygulama rolünün Stok_Bakiyeleri'ne yazma yetkisi yok (db/05_yetkiler); bakiyeyi fonksiyon sahibinin yetkisi yazar
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 BEGIN
     -- Eski anahtarın toplamı (silme, ya da lokasyon/lot/kalem değişimi)

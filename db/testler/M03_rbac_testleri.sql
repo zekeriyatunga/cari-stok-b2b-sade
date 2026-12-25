@@ -45,3 +45,58 @@
 -- SELECT * FROM fn_kimlik_dogrula('zekeriya.admin', 'Admin.Dev.2027');
 -- ROLLBACK;
 -- Hata: ERROR: permission denied for function fn_kimlik_dogrula
+
+-- ============================================================================
+-- Zk-06: uygulama rolü cari_app (db/05_yetkiler/yetkiler.sql)
+-- Not: Denemeler BEGIN ... ROLLBACK içinde SET LOCAL ROLE cari_app ile uygulamanın yetkisiyle çalışır.
+-- ============================================================================
+
+-- Deneme 8 (Zk-06): Uygulamanın stok defterine doğrudan hareket yazması
+-- BEGIN;
+-- SET LOCAL ROLE cari_app;
+-- INSERT INTO Stok_Hareketleri (hareket_tipi_id, varyant_id, lokasyon_id, miktar, sayim_detay_id, kullanici_id) VALUES (7, 4, 3, 10, 2, 1);
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  permission denied for table stok_hareketleri
+-- Tetiklenen Kısıt: yetki (cari_app'in Stok_Hareketleri üzerinde INSERT yetkisi yok)
+
+-- Deneme 9 (Zk-06): Uygulamanın cari deftere doğrudan kayıt yazması
+-- BEGIN;
+-- SET LOCAL ROLE cari_app;
+-- INSERT INTO Cari_Hareketler (alacakli_isletme_id, borclu_isletme_id, para_birimi_id, borc_tutari) VALUES (1, 2, 1, 100);
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  permission denied for table cari_hareketler
+-- Tetiklenen Kısıt: yetki (cari_app'in Cari_Hareketler üzerinde INSERT yetkisi yok)
+
+-- Deneme 10 (Zk-06): Şifre özetlerini okuma
+-- BEGIN;
+-- SET LOCAL ROLE cari_app;
+-- SELECT kullanici_adi, sifre_hash FROM Kullanicilar;
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  permission denied for table kullanicilar
+-- Tetiklenen Kısıt: yetki (Kullanicilar.sifre_hash sütununa SELECT verilmedi)
+
+-- Deneme 11 (Zk-06): Sipariş toplamını elle değiştirme
+-- BEGIN;
+-- SET LOCAL ROLE cari_app;
+-- UPDATE Siparisler SET genel_toplam = 1 WHERE siparis_no = 'SIP-2027-0002';
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  permission denied for table siparisler
+-- Tetiklenen Kısıt: yetki (genel_toplam sütununa UPDATE verilmedi; yalnızca trg_belge_toplam yazar)
+
+-- Kontrol 1 (Zk-06): Aynı kullanıcı kendi bilgilerini (şifre hariç) okuyabilir
+-- BEGIN;
+-- SET LOCAL ROLE cari_app;
+-- SELECT kullanici_adi, isletme_id FROM Kullanicilar ORDER BY kullanici_id;
+-- ROLLBACK;
+-- Sonuç: (zekeriya.admin, 1); (marmara.satinalma, 2)
+
+-- Kontrol 2 (Zk-06): Defterlere yalnızca prosedür ve tetikleyici üzerinden yazılır: sp_stok_hareketi_yaz hareketi yazar,
+--   sipariş kalemi eklenince trg_belge_toplam sipariş toplamını günceller
+-- BEGIN;
+-- SET LOCAL ROLE cari_app;
+-- SET LOCAL app.kullanici_id = '1';
+-- CALL sp_stok_hareketi_yaz(3, 4, NULL, 'GIRIS', 10, NULL, NULL);
+-- INSERT INTO Siparis_Detaylari (siparis_id, varyant_id, birim_id, miktar, birim_fiyat, kdv_orani) VALUES ((SELECT siparis_id FROM Siparisler WHERE siparis_no = 'SIP-2027-0002'), 1, 1, 10, 10.00, 20);
+-- SELECT (SELECT count(*) FROM Stok_Hareketleri), (SELECT genel_toplam FROM Siparisler WHERE siparis_no = 'SIP-2027-0002');
+-- ROLLBACK;
+-- Sonuç: (4, 13920.00)
