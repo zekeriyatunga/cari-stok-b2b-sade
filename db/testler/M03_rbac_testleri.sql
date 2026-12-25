@@ -99,4 +99,4 @@
 -- INSERT INTO Siparis_Detaylari (siparis_id, varyant_id, birim_id, miktar, birim_fiyat, kdv_orani) VALUES ((SELECT siparis_id FROM Siparisler WHERE siparis_no = 'SIP-2027-0002'), 1, 1, 10, 10.00, 20);
 -- SELECT (SELECT count(*) FROM Stok_Hareketleri), (SELECT genel_toplam FROM Siparisler WHERE siparis_no = 'SIP-2027-0002');
 -- ROLLBACK;
--- Sonuç: (4, 13920.00)
+-- Sonuç: (6, 13920.00)

@@ -26,10 +26,22 @@ BEGIN
 
     v_degisim := NEW.miktar * v_yon;
 
-    INSERT INTO Stok_Bakiyeleri (varyant_id, lokasyon_id, lot_id, fiziksel_miktar)
-    VALUES (NEW.varyant_id, NEW.lokasyon_id, NEW.lot_id, v_degisim)
-    ON CONFLICT ON CONSTRAINT uq_stok_bakiyeleri_varyant_lokasyon_lot
-    DO UPDATE SET fiziksel_miktar = Stok_Bakiyeleri.fiziksel_miktar + EXCLUDED.fiziksel_miktar;
+    -- Önce var olan bakiye güncellenir. Tek adımlık INSERT ... ON CONFLICT kullanılamaz: eklenmek istenen
+    -- satır (çıkışta eksi miktar) çakışma denetiminden önce CHECK kısıtına takılır ve stok olsa bile her çıkış reddedilir.
+    UPDATE Stok_Bakiyeleri
+       SET fiziksel_miktar = fiziksel_miktar + v_degisim
+     WHERE varyant_id = NEW.varyant_id
+       AND lokasyon_id = NEW.lokasyon_id
+       AND lot_id IS NOT DISTINCT FROM NEW.lot_id;
+
+    IF NOT FOUND THEN
+        -- Bakiye satırı yoksa stok 0 sayılır: çıkışta eksi değer chk_stok_bakiyeleri_fiziksel kısıtına takılır.
+        -- Aynı anda ilk girişi yapan iki işlem için ON CONFLICT ile birleştirilir.
+        INSERT INTO Stok_Bakiyeleri (varyant_id, lokasyon_id, lot_id, fiziksel_miktar)
+        VALUES (NEW.varyant_id, NEW.lokasyon_id, NEW.lot_id, v_degisim)
+        ON CONFLICT ON CONSTRAINT uq_stok_bakiyeleri_varyant_lokasyon_lot
+        DO UPDATE SET fiziksel_miktar = Stok_Bakiyeleri.fiziksel_miktar + EXCLUDED.fiziksel_miktar;
+    END IF;
 
     RETURN NULL;
 END;

@@ -116,27 +116,20 @@ INSERT INTO Parti_Lotlar (varyant_id, tedarikci_isletme_id, lot_no, uretim_tarih
     'RED'
 );
 
--- 6. Stok_Bakiyeleri (47) — 3 bakiye kaydı (biri lotsuz; kullanilabilir_miktar otomatik hesaplanır)
--- Not: rezerve_miktar 0 girilir; M08'deki rezervasyonlar eklenince trg_rezervasyon_bakiye doldurur.
-INSERT INTO Stok_Bakiyeleri (varyant_id, lokasyon_id, lot_id, fiziksel_miktar, rezerve_miktar) VALUES
-(
-    (SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id LIMIT 1),
-    (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101'),
-    (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-001'),
-    1200.000,
-    0.000
-),
-(
-    (SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id OFFSET 1 LIMIT 1),
-    (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-SOG-S010101'),
-    (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-002'),
-    800.000,
-    0.000
-),
-(
-    (SELECT varyant_id FROM Urun_Varyantlari ORDER BY varyant_id OFFSET 3 LIMIT 1),
-    (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010201'),
-    NULL,
-    40.000,
-    0.000
-);
+-- 6. Açılış stoğu — Stok_Bakiyeleri (47) elle yazılmaz; trg_stok_hareket_bakiye bakiyeyi stok hareketlerinden üretir.
+-- Bu yüzden iki deponun açılış sayımı (Stok_Sayimlari 76, Stok_Sayim_Detaylari 77) ve SAYIM_FAZLA hareketleri (78) bu dosyadadır:
+-- M08'deki rezervasyon ve M09'daki sevkiyat bu stoğa dayanır. Sonuç: S beden 1700 (LOT-2026-001), M beden 800 (LOT-2026-002), termometre 40.
+-- Not: rezerve_miktar'ı M08'deki rezervasyonlarla trg_rezervasyon_bakiye doldurur.
+INSERT INTO Stok_Sayimlari (sayim_no, depo_id, sayim_tipi, sorumlu_id, baslangic, durum) VALUES
+    ('SAY-2027-0001', (SELECT depo_id FROM Depolar WHERE kod = 'DEP-MRK-01'), 'ACILIS', (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'), '2027-01-02 08:00:00+03', 'ONAYLANDI'),
+    ('SAY-2027-0003', (SELECT depo_id FROM Depolar WHERE kod = 'DEP-SOG-01'), 'ACILIS', (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'), '2027-01-02 10:00:00+03', 'ONAYLANDI');
+
+INSERT INTO Stok_Sayim_Detaylari (sayim_id, lokasyon_id, varyant_id, lot_id, sistem_miktari, sayilan_miktar) VALUES
+    ((SELECT sayim_id FROM Stok_Sayimlari WHERE sayim_no = 'SAY-2027-0001'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-S'), (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-001'), 0, 1700),
+    ((SELECT sayim_id FROM Stok_Sayimlari WHERE sayim_no = 'SAY-2027-0001'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010201'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'TRM-DIJ-01-STD'), NULL, 0, 40),
+    ((SELECT sayim_id FROM Stok_Sayimlari WHERE sayim_no = 'SAY-2027-0003'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-SOG-S010101'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-M'), (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-002'), 0, 800);
+
+INSERT INTO Stok_Hareketleri (hareket_tipi_id, varyant_id, lokasyon_id, lot_id, miktar, birim_maliyet, sayim_detay_id, kullanici_id, islem_tarihi) VALUES
+    ((SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'SAYIM_FAZLA'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-S'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010101'), (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-001'), 1700, 9.8000, (SELECT sd.sayim_detay_id FROM Stok_Sayim_Detaylari sd JOIN Stok_Sayimlari s ON s.sayim_id = sd.sayim_id JOIN Depo_Lokasyonlari l ON l.lokasyon_id = sd.lokasyon_id WHERE s.sayim_no = 'SAY-2027-0001' AND l.barkod = 'LOC-MRK-A010101'), (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'), '2027-01-02 09:30:00+03'),
+    ((SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'SAYIM_FAZLA'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'TRM-DIJ-01-STD'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010201'), NULL, 40, 120.0000, (SELECT sd.sayim_detay_id FROM Stok_Sayim_Detaylari sd JOIN Stok_Sayimlari s ON s.sayim_id = sd.sayim_id JOIN Depo_Lokasyonlari l ON l.lokasyon_id = sd.lokasyon_id WHERE s.sayim_no = 'SAY-2027-0001' AND l.barkod = 'LOC-MRK-A010201'), (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'), '2027-01-02 09:35:00+03'),
+    ((SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'SAYIM_FAZLA'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'ELD-NTR-001-M'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-SOG-S010101'), (SELECT lot_id FROM Parti_Lotlar WHERE lot_no = 'LOT-2026-002'), 800, 9.8000, (SELECT sd.sayim_detay_id FROM Stok_Sayim_Detaylari sd JOIN Stok_Sayimlari s ON s.sayim_id = sd.sayim_id JOIN Depo_Lokasyonlari l ON l.lokasyon_id = sd.lokasyon_id WHERE s.sayim_no = 'SAY-2027-0003' AND l.barkod = 'LOC-SOG-S010101'), (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'), '2027-01-02 10:30:00+03');
