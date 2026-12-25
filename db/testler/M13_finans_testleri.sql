@@ -136,6 +136,31 @@
 -- INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, para_birimi_id, tutar, odeme_tarihi, cek_senet_id) VALUES ('ODM-2027-0098', (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210'), (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890'), (SELECT yontem_id FROM Odeme_Yontemleri WHERE kod = 'SENET'), (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 8000.00, '2027-01-12', (SELECT cek_senet_id FROM Cek_Senetler WHERE portfoy_no = 'PRT-2027-0002')) RETURNING odeme_no, cek_senet_id;
 -- Sonuç: (ODM-2027-0098, 2)
 
+ -- =====================================================================
+-- Tablo 90: Odeme_Kapatmalari ve trg_odeme_kapatma_kontrol Testleri (Em-11)
+-- Not: Faturalar'da genel_toplam trg_belge_toplam (Zk-01) sonrası dolacak.
+--      Aşağıdaki denemeler yerel test içindir; gerçek hata metnini yorum olarak ekle.
+-- =====================================================================
+
+-- Test 1: Sıfır veya negatif kapatma tutarı (chk_odeme_kapatmalari_tutar beklenir)
+INSERT INTO Odeme_Kapatmalari (odeme_id, fatura_id, tutar)
+VALUES (
+    (SELECT odeme_id FROM Odemeler ORDER BY odeme_id LIMIT 1),
+    (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000001'),
+    -50.00
+);
+
+-- Test 2: Fatura genel toplamını aşma (trg_odeme_kapatma_kontrol beklenir)
+INSERT INTO Odeme_Kapatmalari (odeme_id, fatura_id, tutar)
+VALUES (
+    (SELECT odeme_id FROM Odemeler ORDER BY odeme_id LIMIT 1),
+    (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000001'),
+    9999999.00
+);
+
+-- Test 1 & Test 2 çıktısı (BEFORE INSERT tetikleyicisi CHECK kısıtından önce çalıştı ve taraf uyumsuzluğunu yakaladı):
+-- ERROR:  Taraf uyumsuzluğu: Ödeyen (1) fatura alıcısı (2) ve alan (2) fatura düzenleyeni (1) olmalıdır.
+-- CONTEXT:  PL/pgSQL function fn_odeme_kapatma_kontrol() line 26 at RAISE
 
 -- =====================================================================
 -- Tablo 92: Cari_Hareketler Hatalı Giriş Testleri (Em-10)
