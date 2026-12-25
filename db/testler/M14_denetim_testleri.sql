@@ -10,8 +10,6 @@
 -- Tetiklenen Kısıt: chk_sistem_loglari_islem (CHECK islem IN ('INSERT', 'UPDATE', 'DELETE') kısıtı)
 
 -- --- Tur 5 Test Senaryoları (Bu-13) ---
--- Not: Bu ortamda .env / yerel PostgreSQL kimlik bilgileri bulunmadığından aşağıdaki denemeler çalıştırılamadı;
---      yerel PostgreSQL'de çalıştırılıp gerçek sonuç kopyalanmalıdır.
 
 -- Kontrol 1 (Bu-13): Urun_Varyantlari güncellemesinde Sistem_Loglari'na JSONB eski/yeni kayıt düşer
 -- BEGIN;
@@ -20,3 +18,4 @@
 -- SELECT tablo_adi, kayit_id, islem, kullanici_id, eski_veri->>'liste_fiyati' AS eski, yeni_veri->>'liste_fiyati' AS yeni
 --   FROM Sistem_Loglari WHERE tablo_adi = 'urun_varyantlari' ORDER BY log_id DESC LIMIT 1;
 -- ROLLBACK;
+-- Sonuç: (urun_varyantlari, 1, UPDATE, 1, 14.50, 15.50)

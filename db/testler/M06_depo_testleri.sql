@@ -94,8 +94,6 @@
 -- Tetiklenen Kısıt: GENERATED ALWAYS AS (fiziksel_miktar - rezerve_miktar) STORED tanımı
 
 -- --- Tur 5 Test Senaryoları (Bu-09 ve Bu-14) ---
--- Not: Bu ortamda .env / yerel PostgreSQL kimlik bilgileri bulunmadığından aşağıdaki denemeler çalıştırılamadı;
---      yerel PostgreSQL'de çalıştırılıp gerçek hata metni kopyalanmalıdır.
 
 -- Deneme 16 (Bu-09): Bakiyeden fazla çıkış hareketi ekleme (trg_stok_hareket_bakiye -> chk_stok_bakiyeleri_fiziksel)
 -- BEGIN;
@@ -109,10 +107,14 @@
 --     (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin')
 -- );
 -- ROLLBACK;
--- Beklenen Kısıt: chk_stok_bakiyeleri_fiziksel (CHECK fiziksel_miktar >= 0)
+-- Hata Mesajı: ERROR:  new row for relation "stok_bakiyeleri" violates check constraint "chk_stok_bakiyeleri_fiziksel"
+-- Detay: DETAIL:  Failing row contains (2, 4, 3, null, -99959.000, 0.000, -99959.000).
+-- Tetiklenen Kısıt: chk_stok_bakiyeleri_fiziksel (CHECK fiziksel_miktar >= 0), trg_stok_hareket_bakiye üzerinden
 
 -- Kontrol 1 (Bu-14): vw_depo_stok görünümü depo ve varyant bazlı özet
 -- SELECT depo_kodu, sku, fiziksel_miktar, rezerve_miktar, kullanilabilir_miktar FROM vw_depo_stok ORDER BY depo_kodu, sku;
+-- Sonuç: (DEP-MRK-01, ELD-NTR-001-S, 1150.000, 0.000, 1150.000); (DEP-MRK-01, TRM-DIJ-01-STD, 40.000, 0.000, 40.000); (DEP-SOG-01, ELD-NTR-001-M, 800.000, 0.000, 800.000)
 
 -- Kontrol 2 (Bu-14): vw_fefo_envanter görünümü yalnız ONAYLI ve kullanılabilir > 0 lotları SKT sırasıyla döndürür
 -- SELECT depo_kodu, lokasyon_barkod, sku, lot_no, son_kullanma_tarihi, kullanilabilir_miktar FROM vw_fefo_envanter;
+-- Sonuç: (DEP-MRK-01, LOC-MRK-A010101, ELD-NTR-001-S, LOT-2026-001, 2028-01-10, 1150.000)
