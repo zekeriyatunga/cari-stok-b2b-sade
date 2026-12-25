@@ -161,3 +161,95 @@ VALUES (
 -- Test 1 & Test 2 çıktısı (BEFORE INSERT tetikleyicisi CHECK kısıtından önce çalıştı ve taraf uyumsuzluğunu yakaladı):
 -- ERROR:  Taraf uyumsuzluğu: Ödeyen (1) fatura alıcısı (2) ve alan (2) fatura düzenleyeni (1) olmalıdır.
 -- CONTEXT:  PL/pgSQL function fn_odeme_kapatma_kontrol() line 26 at RAISE
+
+-- =====================================================================
+-- Tablo 92: Cari_Hareketler Hatalı Giriş Testleri (Em-10)
+-- Not: Her sorgu tek tek çalıştırılıp PostgreSQL'in gerçek hata metni
+--      yorum satırı olarak altına yapıştırılır.
+-- =====================================================================
+
+-- Test 1: Alacaklı ve borçlu aynı işletme (chk_cari_hareketler_taraflar_farkli beklenir)
+INSERT INTO Cari_Hareketler (
+    alacakli_isletme_id, borclu_isletme_id, para_birimi_id, borc_tutari, alacak_tutari
+) VALUES (
+    1, 1, (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 100.00, 0.00
+);
+
+-- Test 2: Hem borç hem alacak dolu (chk_cari_hareketler_borc_veya_alacak beklenir)
+INSERT INTO Cari_Hareketler (
+    alacakli_isletme_id, borclu_isletme_id, para_birimi_id, borc_tutari, alacak_tutari
+) VALUES (
+    1, 2, (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 100.00, 50.00
+);
+
+-- Test 3: Hem fatura_id hem odeme_id dolu (chk_cari_hareketler_tek_belge beklenir)
+INSERT INTO Cari_Hareketler (
+    alacakli_isletme_id, borclu_isletme_id, fatura_id, odeme_id, para_birimi_id, borc_tutari, alacak_tutari
+) VALUES (
+    1, 2,
+    (SELECT fatura_id FROM Faturalar ORDER BY fatura_id LIMIT 1),
+    (SELECT odeme_id FROM Odemeler ORDER BY odeme_id LIMIT 1),
+    (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'),
+    100.00, 0.00
+);
+
+-- Test 4: Negatif kur değeri (chk_cari_hareketler_kur_degeri beklenir)
+INSERT INTO Cari_Hareketler (
+    alacakli_isletme_id, borclu_isletme_id, para_birimi_id, borc_tutari, alacak_tutari, kur_degeri
+) VALUES (
+    1, 2, (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'), 100.00, 0.00, -1.0000
+);
+
+-- Test 5a (önce geçerli kayıt): Aynı fatura için ilk kayıt
+INSERT INTO Cari_Hareketler (
+    alacakli_isletme_id, borclu_isletme_id, fatura_id, ters_kayit_mi, para_birimi_id, borc_tutari, alacak_tutari
+) VALUES (
+    1, 2,
+    (SELECT fatura_id FROM Faturalar ORDER BY fatura_id LIMIT 1),
+    FALSE,
+    (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'),
+    500.00, 0.00
+);
+
+-- Test 5b: Aynı fatura ve aynı ters_kayit_mi ikinci kez (uq_cari_hareketler_fatura_ters beklenir)
+INSERT INTO Cari_Hareketler (
+    alacakli_isletme_id, borclu_isletme_id, fatura_id, ters_kayit_mi, para_birimi_id, borc_tutari, alacak_tutari
+) VALUES (
+    1, 2,
+    (SELECT fatura_id FROM Faturalar ORDER BY fatura_id LIMIT 1),
+    FALSE,
+    (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'),
+    500.00, 0.00
+);
+
+-- Test 1 çıktısı:
+-- ERROR:  new row for relation "cari_hareketler" violates check constraint "chk_cari_hareketler_taraflar_farkli"
+
+-- Test 2 çıktısı:
+-- ERROR:  new row for relation "cari_hareketler" violates check constraint "chk_cari_hareketler_borc_veya_alacak"
+
+-- Test 3 çıktısı:
+-- ERROR:  new row for relation "cari_hareketler" violates check constraint "chk_cari_hareketler_tek_belge"
+
+-- Test 4 çıktısı:
+-- ERROR:  new row for relation "cari_hareketler" violates check constraint "chk_cari_hareketler_kur_degeri"
+
+-- Test 5b çıktısı:
+-- ERROR:  duplicate key value violates unique constraint "uq_cari_hareketler_fatura_ters"
+-- DETAIL:  Key (fatura_id, ters_kayit_mi)=(1, f) already exists.
+
+-- =====================================================================
+-- Em-12: vw_cari_bakiye, vw_cari_risk_durumu ve trg_cari_risk_kontrol Testi
+-- =====================================================================
+
+-- Test: Risk limitini aşan sipariş tutarı (trg_cari_risk_kontrol beklenir)
+UPDATE Siparisler
+   SET genel_toplam = 999999.00
+ WHERE siparis_id = (
+     SELECT siparis_id FROM Siparisler
+      WHERE (satici_isletme_id = 1 AND alici_isletme_id = 2)
+         OR (satici_isletme_id = 2 AND alici_isletme_id = 1)
+      ORDER BY siparis_id LIMIT 1
+ );
+-- ERROR:  Cari risk limiti aşıldı: Mevcut bakiye (25500.00) + sipariş tutarı (999999.00) = 1025499.00, toplam limit = 400000.00.
+-- CONTEXT:  PL/pgSQL function fn_cari_risk_kontrol() line 33 at RAISE
