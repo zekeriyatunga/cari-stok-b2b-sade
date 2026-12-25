@@ -36,13 +36,14 @@ Bu dosya veri sözlüğünün 4. ve 5. bölümlerinin kopyasıdır (55 tabloya s
 - **sp_odeme_kaydet(...)** (Prosedür) — Ödemeyi (kasa/banka hesabı ve çek/senet bağlantısıyla) ve fatura kapatmalarını tek transaction'da yazar. *(Sahibi: Emin)*
 - **vw_depo_stok** (Görünüm) — Depo ve varyant bazında fiziksel, rezerve ve kullanılabilir miktar. *(Sahibi: Bugra)*
 - **vw_fefo_envanter** (Görünüm) — Kullanılabilir stok, SKT'ye göre sıralı (rezervasyon kaynağı). *(Sahibi: Bugra)*
-- **vw_transfer_fire** (Görünüm) — Transfer kalemi bazında gönderilen – teslim alınan farkı. *(Sahibi: Bugra)*
+- **vw_transfer_fire** (Görünüm) — Transfer kalemi bazında gönderilen – teslim alınan farkı ve yüzdesi; mal teslim alınana kadar fire boştur. *(Sahibi: Yoldas)*
 - **vw_siparis_sevk_durumu** (Görünüm) — Sipariş kalemi bazında sipariş edilen, sevk edilen ve kalan miktar (ürünün temel biriminde, fn_birim_cevir ile); iptal edilmiş ve iade irsaliyeleri sevk sayılmaz, fazla sevk ayrı sütunda. *(Sahibi: Zekeriya)*
 - **vw_fatura_odeme_durumu** (Görünüm) — Fatura bazında kapatılan ve kalan tutar, vade durumu. *(Sahibi: Emin)*
 - **vw_cari_bakiye / vw_cari_risk_durumu** (Görünüm) — Firma çifti bazında bakiye; limit, açık risk ve kalan limit. *(Sahibi: Emin)*
 - **vw_cari_yaslandirma** (Görünüm) — Açık alacakların 0–30, 31–60, 61–90, 90+ gün dağılımı. *(Sahibi: Emin)*
 - **vw_kasa_banka_bakiye / vw_cek_senet_portfoy** (Görünüm) — Kasa ve banka hesabı bakiyeleri Odemeler'deki ödeyen/alan kasa ve hesap sütunlarından; çek/senet portföyü Cek_Senetler.durum ve alacaklı işletmeden. *(Sahibi: Emin)*
-- **vw_ortalama_maliyet / mv_satis_karlilik** (Görünüm / materialized) — Ağırlıklı ortalama maliyet; kategori, marka ve ay bazında satış ve brüt kâr. *(Sahibi: Yoldas)*
+- **vw_ortalama_maliyet** (Görünüm) — İşletme ve varyant bazında ağırlıklı ortalama maliyet: giriş hareketlerinde SUM(miktar × birim_maliyet) / SUM(miktar). Transfer girişleri ve maliyeti yazılmamış girişler sayılmaz. *(Sahibi: Yoldas)*
+- **mv_satis_karlilik** (Materialized view) — Satan işletme, ay, kategori ve marka bazında KDV hariç satış (TL), maliyet ve brüt kâr; onaylı SATIS faturalarının irsaliyeye bağlı kalemlerinden. Maliyeti bilinmeyen ürün varsa kâr boş kalır. `REFRESH MATERIALIZED VIEW mv_satis_karlilik` ile yenilenir. *(Sahibi: Yoldas)*
 
 ## Yetkiler (db/05_yetkiler)
 

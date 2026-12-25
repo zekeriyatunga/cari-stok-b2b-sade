@@ -93,6 +93,9 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- şifre doğrulama (fn_kimlik_dogrul
 \i db/03_view/vw_kasa_banka_bakiye.sql
 \i db/03_view/vw_cek_senet_portfoy.sql
 \i db/03_view/vw_cari_yaslandirma.sql
+\i db/03_view/vw_transfer_fire.sql
+\i db/03_view/vw_ortalama_maliyet.sql
+\i db/03_view/mv_satis_karlilik.sql
 
 -- Buğra (Tur 5): stok hareket/bakiye, defter koruma, irsaliye/sevk, denetim ve görünümler
 \i db/04_fonksiyon_trigger/trg_stok_hareket_bakiye.sql
