@@ -1,0 +1,41 @@
+{% extends "temel.html" %}
+{% block baslik %}Yeni ürün · Cari-Stok B2B{% endblock %}
+{% macro secenek(ad, liste) %}{% for id, metin in liste %}<option value="{{ id }}" {% if form.get(ad) == id|string %}selected{% endif %}>{{ metin }}</option>{% endfor %}{% endmacro %}
+{% block icerik %}
+<p><a href="{{ url_for('urunler.liste') }}">← Ürünler</a></p>
+<h1>Yeni ürün</h1>
+<form method="post" class="kutu genis">
+    <label for="urun_kodu">Ürün kodu</label>
+    <input id="urun_kodu" name="urun_kodu" maxlength="40" value="{{ form.get('urun_kodu', '') }}" required>
+    <label for="ad">Ürün adı</label>
+    <input id="ad" name="ad" maxlength="200" value="{{ form.get('ad', '') }}" required>
+    <label for="urun_tipi">Ürün tipi</label>
+    <select id="urun_tipi" name="urun_tipi" required>{{ secenek('urun_tipi', urun_tipleri) }}</select>
+    <label for="kategori_id">Kategori</label>
+    <select id="kategori_id" name="kategori_id" required>{{ secenek('kategori_id', kategoriler) }}</select>
+    <label for="marka_id">Marka (isteğe bağlı)</label>
+    <select id="marka_id" name="marka_id"><option value="">—</option>{{ secenek('marka_id', markalar) }}</select>
+    <label for="temel_birim_id">Temel birim</label>
+    <select id="temel_birim_id" name="temel_birim_id" required>{{ secenek('temel_birim_id', birimler) }}</select>
+    <label for="kdv_vergi_id">KDV</label>
+    <select id="kdv_vergi_id" name="kdv_vergi_id" required>{{ secenek('kdv_vergi_id', kdvler) }}</select>
+
+    <h2>Varyantlar</h2>
+    <p class="not">En az bir varyant girin, kullanmadığınız satırları boş bırakın. Liste fiyatı temel birim içindir, KDV hariçtir.</p>
+    <table>
+        <thead><tr><th>SKU</th><th>Varyant adı</th><th>Barkod (GTIN)</th><th>Liste fiyatı</th><th>Para birimi</th></tr></thead>
+        <tbody>
+        {% for i in range(varyant_sayisi) %}
+            <tr>
+                <td><input name="sku_{{ i }}" maxlength="50" value="{{ form.get('sku_' ~ i, '') }}" aria-label="{{ i + 1 }}. varyant SKU"></td>
+                <td><input name="varyant_adi_{{ i }}" maxlength="150" value="{{ form.get('varyant_adi_' ~ i, '') }}" aria-label="{{ i + 1 }}. varyant adı"></td>
+                <td><input name="gtin_{{ i }}" maxlength="14" inputmode="numeric" value="{{ form.get('gtin_' ~ i, '') }}" aria-label="{{ i + 1 }}. varyant barkodu"></td>
+                <td><input name="liste_fiyati_{{ i }}" inputmode="decimal" value="{{ form.get('liste_fiyati_' ~ i, '') }}" aria-label="{{ i + 1 }}. varyant liste fiyatı"></td>
+                <td><select name="para_birimi_{{ i }}" aria-label="{{ i + 1 }}. varyant para birimi">{{ secenek('para_birimi_' ~ i, para_birimleri) }}</select></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <button type="submit">Ürünü kaydet</button>
+</form>
+{% endblock %}
