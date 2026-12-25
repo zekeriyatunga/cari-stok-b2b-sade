@@ -2,6 +2,7 @@
 -- Sahibi: Emin
 -- Ön koşul: db/kur.sql, M01_referans_veri.sql, M02_isletme_veri.sql yüklü olmalı
 -- Not: 2 fatura (her ikisi de başlangıçta TASLAK; 80_fatura_detaylari eklenince ONAYLANDI'ya çekilecek) eklenir.
+-- Not: genel_toplam girilmez; kalemler eklenince trg_belge_toplam hesaplar (FTR2026000001 = 4650.00, FTR2026000002 = 960.00).
 
 INSERT INTO Faturalar (
     fatura_no, ettn, fatura_tipi, senaryo,
