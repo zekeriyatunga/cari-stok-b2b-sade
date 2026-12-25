@@ -1,0 +1,50 @@
+{% extends "temel.html" %}
+{% block baslik %}Stok bakiyesi · Cari-Stok B2B{% endblock %}
+{% block icerik %}
+<h1>Stok bakiyesi</h1>
+<p class="not">Salt okunur liste doğrudan <code>vw_depo_stok</code> görünümünden okunur. Yalnızca kendi işletmenizin depoları gösterilir.</p>
+
+<form method="get" action="{{ url_for('stok.bakiye') }}" class="kutu genis">
+    <label for="depo_id">Depo filtresi</label>
+    <select id="depo_id" name="depo_id">
+        <option value="">Tüm depolar</option>
+        {% for id, ad in depolar %}
+        <option value="{{ id }}" {% if secili_depo == id %}selected{% endif %}>{{ ad }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit">Filtrele</button>
+</form>
+
+{% if bakiyeler %}
+<table>
+    <thead>
+        <tr>
+            <th>Depo</th>
+            <th>SKU</th>
+            <th>Ürün</th>
+            <th>Varyant</th>
+            <th>Birim</th>
+            <th class="sayi">Fiziksel</th>
+            <th class="sayi">Rezerve</th>
+            <th class="sayi">Kullanılabilir</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for b in bakiyeler %}
+        <tr>
+            <td>{{ b[0] }} — {{ b[1] }}</td>
+            <td>{{ b[2] }}</td>
+            <td>{{ b[3] }}</td>
+            <td>{{ b[4] }}</td>
+            <td>{{ b[5] }}</td>
+            <td class="sayi">{{ b[6]|float }}</td>
+            <td class="sayi">{{ b[7]|float }}</td>
+            <td class="sayi">{{ b[8]|float }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Seçilen kritere uygun stok bakiyesi bulunamadı.</p>
+{% endif %}
+{% endblock %}
