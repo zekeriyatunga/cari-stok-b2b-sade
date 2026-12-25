@@ -10,6 +10,9 @@
 CREATE OR REPLACE FUNCTION fn_fiyat_gecmisi()
 RETURNS trigger
 LANGUAGE plpgsql
+-- Uygulama rolünün Urun_Fiyat_Gecmisi'ne yazma yetkisi yok (db/05_yetkiler); kaydı fonksiyon sahibinin yetkisi yazar
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 BEGIN
     IF NEW.liste_fiyati IS DISTINCT FROM OLD.liste_fiyati THEN

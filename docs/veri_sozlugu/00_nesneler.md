@@ -43,3 +43,7 @@ Bu dosya veri sözlüğünün 4. ve 5. bölümlerinin kopyasıdır (55 tabloya s
 - **vw_cari_yaslandirma** (Görünüm) — Açık alacakların 0–30, 31–60, 61–90, 90+ gün dağılımı. *(Sahibi: Emin)*
 - **vw_kasa_banka_bakiye / vw_cek_senet_portfoy** (Görünüm) — Kasa ve banka hesabı bakiyeleri Odemeler'deki ödeyen/alan kasa ve hesap sütunlarından; çek/senet portföyü Cek_Senetler.durum ve alacaklı işletmeden. *(Sahibi: Emin)*
 - **vw_ortalama_maliyet / mv_satis_karlilik** (Görünüm / materialized) — Ağırlıklı ortalama maliyet; kategori, marka ve ay bazında satış ve brüt kâr. *(Sahibi: Yoldas)*
+
+## Yetkiler (db/05_yetkiler)
+
+- **cari_app** (Grup rolü, NOLOGIN) — Flask bu role üye bir giriş rolüyle (ör. cari_web) bağlanır, süper kullanıcıyla bağlanmaz. Bütün tablo ve görünümleri okur, `Kullanicilar.sifre_hash` hariç. Belgeleri (teklif, sipariş, irsaliye, fatura, ödeme, transfer, sayım) ve ürün/varyant/özel fiyat/lot kayıtlarını ekler ve günceller; `genel_toplam` sütununu güncelleyemez. Stok ve cari defterlerine, rezervasyon, tarihçe ve günlük tablolarına doğrudan yazamaz; bunlara yalnızca SECURITY DEFINER tetikleyiciler ve prosedürler yazar. Tetikleyici olmayan fonksiyon ve prosedürlerde EXECUTE yalnızca cari_app'e açıktır (PUBLIC'ten alınır). *(Sahibi: Zekeriya)*

@@ -44,5 +44,6 @@ AS $$
         );
 $$;
 
--- Fonksiyonlar varsayılan olarak herkese açıktır. Uygulama rolüne GRANT EXECUTE, db/05_yetkiler altında verilecek.
+-- Fonksiyonlar varsayılan olarak herkese açıktır; burada kapatılır. Uygulama rolü cari_app'e EXECUTE yetkisini
+-- db/05_yetkiler/yetkiler.sql verir.
 REVOKE EXECUTE ON FUNCTION fn_kimlik_dogrula(VARCHAR, TEXT) FROM PUBLIC;
