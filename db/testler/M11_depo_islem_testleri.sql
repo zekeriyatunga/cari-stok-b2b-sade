@@ -54,7 +54,7 @@
 -- Deneme 9 (Yo-13): Negatif sayılan miktar
 -- INSERT INTO Stok_Sayim_Detaylari (sayim_id, lokasyon_id, varyant_id, sistem_miktari, sayilan_miktar) VALUES ((SELECT sayim_id FROM Stok_Sayimlari WHERE sayim_no = 'SAY-2027-0002'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-SOG-GENEL'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'MSK-CER-3K-MAVI'), 0, -3);
 -- Hata Mesajı: ERROR: new row for relation "stok_sayim_detaylari" violates check constraint "chk_stok_sayim_detaylari_sayilan"
--- Detay: Failing row contains (5, 2, 4, 3, null, 0.000, -3.000, -3.000).
+-- Detay: Failing row contains (12, 3, 4, 3, null, 0.000, -3.000, -3.000).
 -- Tetiklenen Kısıt: chk_stok_sayim_detaylari_sayilan (CHECK sayilan_miktar >= 0 kısıtı)
 
 -- Deneme 10 (Yo-13): Hesaplanan fark sütununa elle değer yazma
@@ -97,9 +97,9 @@
 -- Detay: Failing row contains (15, 7, 3, 1, null, 10.000, -1.0000, null, null, 1, 1, 2026-12-22 02:26:00.376198+03).
 -- Tetiklenen Kısıt: chk_stok_hareketleri_maliyet (CHECK birim_maliyet >= 0 kısıtı)
 
--- Kontrol 2 (Yo-14, Yo-15): Hareketlerden hesaplanan stok (miktar x yon toplamı): eldiven S 1700 - 500 = 1200, eldiven M soğuk depoda 800 - 5 - 200 = 595 ve merkezde 195, termometre 40
+-- Kontrol 2 (Yo-14, Yo-15): Hareketlerden hesaplanan stok (miktar x yon toplamı): eldiven S 1700 - 550 (sevk) = 1150, eldiven M soğuk depoda 800 - 5 - 200 = 595 ve merkezde 195, termometre 40
 -- SELECT h.varyant_id, h.lokasyon_id, SUM(h.miktar * t.yon) AS net_stok FROM Stok_Hareketleri h JOIN Hareket_Tipleri t ON t.hareket_tipi_id = h.hareket_tipi_id GROUP BY h.varyant_id, h.lokasyon_id ORDER BY h.varyant_id, h.lokasyon_id;
--- Sonuç: (1, 2, 1200.000); (2, 3, 195.000); (2, 5, 595.000); (4, 3, 40.000)
+-- Sonuç: (1, 2, 1150.000); (2, 3, 195.000); (2, 5, 595.000); (4, 3, 40.000)
 
 -- Kontrol 3 (Yo-14): Hareket satırı silinmiyor ya da düzeltilmiyor; yanlış giriş ters kayıtla kapatılır (trg_defter_degistirilemez sonraki turda). Örnek: 40 adetlik girişin ters kaydı
 -- INSERT INTO Stok_Hareketleri (hareket_tipi_id, varyant_id, lokasyon_id, miktar, sayim_detay_id, kullanici_id) VALUES ((SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'SAYIM_EKSIK'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'TRM-DIJ-01-STD'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010201'), 40, (SELECT sd.sayim_detay_id FROM Stok_Sayim_Detaylari sd JOIN Depo_Lokasyonlari l ON l.lokasyon_id = sd.lokasyon_id WHERE l.barkod = 'LOC-MRK-A010201'), (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin'));
@@ -107,7 +107,7 @@
 -- Sonuç: 0.000
 
 -- Kontrol 4 (Sade-55): Üç kaynak belgeden yalnızca biri (transfer kalemi) dolu hareket kabul ediliyor
--- INSERT INTO Stok_Hareketleri (hareket_tipi_id, varyant_id, lokasyon_id, miktar, transfer_detay_id, kullanici_id) VALUES ((SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'TRANSFER_CIKIS'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'MSK-CER-3K-MAVI'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-GENEL'), 5, (SELECT transfer_detay_id FROM Transfer_Detaylari ORDER BY transfer_detay_id LIMIT 1), (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin')) RETURNING num_nonnulls(irsaliye_detay_id, transfer_detay_id, sayim_detay_id);
+-- INSERT INTO Stok_Hareketleri (hareket_tipi_id, varyant_id, lokasyon_id, miktar, transfer_detay_id, kullanici_id) VALUES ((SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'TRANSFER_CIKIS'), (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'TRM-DIJ-01-STD'), (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010201'), 5, (SELECT transfer_detay_id FROM Transfer_Detaylari ORDER BY transfer_detay_id LIMIT 1), (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin')) RETURNING num_nonnulls(irsaliye_detay_id, transfer_detay_id, sayim_detay_id);
 -- Sonuç: 1
 
 -- sp_stok_hareketi_yaz (Zk-05): elle stok giriş/çıkışı, kaynak belgesi (SPOT sayım satırı) ile tek transaction'da yazılır
@@ -124,12 +124,12 @@
 -- ROLLBACK;
 -- Sonuç: (SPOT, ONAYLANDI, 40.000, 50.000, 10.000, SAYIM_FAZLA, 10.000)
 
--- Deneme 16 (Zk-05): Kullanılabilir stoktan fazla çıkış (eldiven S rafında 1200 fiziksel, 500 rezerve: kullanılabilir 700)
+-- Deneme 16 (Zk-05): Kullanılabilir stoktan fazla çıkış (eldiven S rafında 1150 fiziksel, rezerve yok: kullanılabilir 1150)
 -- BEGIN;
 -- SET LOCAL app.kullanici_id = '1';
--- CALL sp_stok_hareketi_yaz(2, 1, 1, 'CIKIS', 800, NULL, NULL);
+-- CALL sp_stok_hareketi_yaz(2, 1, 1, 'CIKIS', 1200, NULL, NULL);
 -- ROLLBACK;
--- Hata Mesajı: ERROR:  Yetersiz stok: kullanılabilir 700.000, çıkılmak istenen 800
+-- Hata Mesajı: ERROR:  Yetersiz stok: kullanılabilir 1150.000, çıkılmak istenen 1200
 -- Tetiklenen Kısıt: sp_stok_hareketi_yaz (prosedür: çıkış kullanılabilir miktarı aşamaz)
 
 -- Deneme 17 (Zk-05): Marmara kullanıcısının Anadolu deposuna hareket yazması
@@ -252,3 +252,15 @@
 -- ROLLBACK;
 -- Hata Mesajı: ERROR:  Sayım (SAY-DENEME) onaylanamaz: sayılan depoda olmayan lokasyon satırı var
 -- Tetiklenen Kısıt: trg_sayim_onay (tetikleyici: sayım satırlarının lokasyonu sayılan depoda olmalı)
+
+-- --- Tur 5 Test Senaryoları (Bu-10) ---
+
+-- Deneme 30 (Bu-10): Stok_Hareketleri kaydını güncelleme denemesi (trg_defter_degistirilemez)
+-- UPDATE Stok_Hareketleri SET miktar = 1 WHERE hareket_id = (SELECT MIN(hareket_id) FROM Stok_Hareketleri);
+-- Hata Mesajı: ERROR:  stok_hareketleri tablosunda UPDATE işlemi yasaktır. Defter kayıtları değiştirilemez; düzeltme ters kayıtla yapılır.
+-- Tetiklenen Kısıt: trg_defter_degistirilemez (tetikleyici: defter satırı değiştirilemez)
+
+-- Deneme 31 (Bu-10): Stok_Hareketleri kaydını silme denemesi (trg_defter_degistirilemez)
+-- DELETE FROM Stok_Hareketleri WHERE hareket_id = (SELECT MIN(hareket_id) FROM Stok_Hareketleri);
+-- Hata Mesajı: ERROR:  stok_hareketleri tablosunda DELETE işlemi yasaktır. Defter kayıtları değiştirilemez; düzeltme ters kayıtla yapılır.
+-- Tetiklenen Kısıt: trg_defter_degistirilemez (tetikleyici: defter satırı değiştirilemez)

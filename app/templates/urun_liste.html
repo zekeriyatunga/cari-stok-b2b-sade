@@ -1,0 +1,28 @@
+{% extends "temel.html" %}
+{% block baslik %}Ürünler · Cari-Stok B2B{% endblock %}
+{% block icerik %}
+<div class="baslik-satiri">
+    <h1>Ürünler</h1>
+    <a class="dugme" href="{{ url_for('urunler.yeni') }}">Yeni ürün</a>
+</div>
+{% if urunler %}
+<table>
+    <thead>
+        <tr><th>Ürün kodu</th><th>Ürün</th><th>Kategori</th><th>Marka</th><th>SKU</th><th>Varyant</th><th>Birim</th><th class="sayi">KDV %</th><th class="sayi">Liste fiyatı</th><th>Durum</th></tr>
+    </thead>
+    <tbody>
+    {% for u in urunler %}
+        <tr>
+            <td>{{ u[0] }}</td><td>{{ u[1] }}</td><td>{{ u[2] }}</td><td>{{ u[3] or '—' }}</td>
+            <td>{{ u[6] or '—' }}</td><td>{{ u[7] or '—' }}</td><td>{{ u[4] }}</td>
+            <td class="sayi">{{ u[5]|float if u[5] is not none else '—' }}</td>
+            <td class="sayi">{% if u[8] is not none %}{{ "{:,.2f}".format(u[8]) }} {{ u[9] }}{% else %}—{% endif %}</td>
+            <td>{{ 'Aktif' if u[10] else 'Pasif' }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Henüz ürün yok.</p>
+{% endif %}
+{% endblock %}

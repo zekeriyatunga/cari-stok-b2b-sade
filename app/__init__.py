@@ -8,6 +8,7 @@ from app.db import baglantiyi_kapat
 from app.routes.giris import giris_bp
 from app.routes.siparis import siparis_bp
 from app.routes.stok import stok_bp
+from app.routes.urunler import urunler_bp
 
 
 def create_app():
@@ -20,6 +21,7 @@ def create_app():
     app.register_blueprint(giris_bp)
     app.register_blueprint(siparis_bp)
     app.register_blueprint(stok_bp)
+    app.register_blueprint(urunler_bp)
     app.teardown_appcontext(baglantiyi_kapat)
 
     # Türkçe Windows'ta bağlantı hatası UnicodeDecodeError olarak da gelebilir (README 1.6)

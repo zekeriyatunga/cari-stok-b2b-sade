@@ -8,3 +8,14 @@
 -- Hata Mesajı: ERROR: new row for relation "sistem_loglari" violates check constraint "chk_sistem_loglari_islem"
 -- Detay: Failing row contains (4, 1, Isletmeler, 1, SELECT, null, null, ...).
 -- Tetiklenen Kısıt: chk_sistem_loglari_islem (CHECK islem IN ('INSERT', 'UPDATE', 'DELETE') kısıtı)
+
+-- --- Tur 5 Test Senaryoları (Bu-13) ---
+
+-- Kontrol 1 (Bu-13): Urun_Varyantlari güncellemesinde Sistem_Loglari'na JSONB eski/yeni kayıt düşer
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- UPDATE Urun_Varyantlari SET liste_fiyati = liste_fiyati + 1 WHERE sku = 'ELD-NTR-001-S';
+-- SELECT tablo_adi, kayit_id, islem, kullanici_id, eski_veri->>'liste_fiyati' AS eski, yeni_veri->>'liste_fiyati' AS yeni
+--   FROM Sistem_Loglari WHERE tablo_adi = 'urun_varyantlari' ORDER BY log_id DESC LIMIT 1;
+-- ROLLBACK;
+-- Sonuç: (urun_varyantlari, 1, UPDATE, 1, 14.50, 15.50)
