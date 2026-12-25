@@ -79,8 +79,9 @@ Tarayıcıda `http://127.0.0.1:5000` adresi giriş sayfasını açar. Deneme kul
 
 - **Modül Bazlı Veri Sözlüğü (`docs/veri_sozlugu/`):** 13 modül ve 55 tablonun tüm sütun, veri tipi ve kısıt tanımları `docs/veri_sozlugu/` altındaki Markdown dosyalarında yazılıdır. Tablo yazarken yalnızca kendi modülünüzün dosyasını açıp oradaki sütun listesine birebir uyun.
 - **Resmi Proje Belgeleri (`docs/`):**
-  - `docs/Veritabani_Proje_Analiz_Formu_Cari_Stok_v5.docx`
-  - `docs/Ek_Veri_Sozlugu_ve_Uygulama_Plani_v5.docx`
+  - `docs/Veritabani_Proje_Analiz_Formu.docx`
+  - `docs/Ek_Veri_Sozlugu_ve_Uygulama_Plani_55_tablo.docx`
+  - Tetikleyici, fonksiyon, prosedür ve görünümlerin listesi ve sahipleri: `docs/veri_sozlugu/00_nesneler.md`
 - **Tur Görev Kartları ve Plan (`docs/tur_gorevleri/`):** Her turun kişisel görev kartları ve tur takvimi bu klasörde paylaşılır.
 
 ---

@@ -9,7 +9,7 @@ INSERT INTO Roller (kod, ad) VALUES
     ('SATINALMA', 'Satın Alma Uzmanı'),
     ('SATIS', 'Satış Uzmanı'),
     ('DEPO', 'Depo Sorumlusu'),
-    ('URETIM_KALITE', 'Üretim ve Kalite Sorumlusu'),
+    ('KALITE', 'Kalite Sorumlusu'),
     ('LOJISTIK', 'Lojistik ve Sevkiyat Sorumlusu'),
     ('MUHASEBE', 'Muhasebe Uzmanı');
 
