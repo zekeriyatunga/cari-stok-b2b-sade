@@ -99,3 +99,22 @@ VALUES (
 -- SELECT genel_toplam FROM Faturalar WHERE fatura_no = 'FTR2026000001';
 -- ROLLBACK;
 -- Sonuç: 1800.00
+
+-- mv_satis_karlilik (Yo-16): satış ve brüt kâr; görünüm kurulumda boş oluşur, veri yüklendikten sonra yenilenir
+
+-- Kontrol 4 (Yo-16): FTR2026000001'in mal satırı: satış 10 x 250 x 0,95 = 2375,00, maliyet 10 x 9,80 = 98,00, brüt kâr 2277,00 (nakliye satırı ve taslak fatura sayılmaz)
+-- BEGIN;
+-- REFRESH MATERIALIZED VIEW mv_satis_karlilik;
+-- SELECT isletme_id, ay, kategori, marka, satis_tutari, maliyet_tutari, brut_kar FROM mv_satis_karlilik;
+-- ROLLBACK;
+-- Sonuç: (1, 2027-01-01, Tek Kullanımlık Sarf Malzemeleri, Beybi, 2375.00, 98.00, 2277.00)
+
+-- Kontrol 5 (Yo-16): Fatura iptal edilse de yenilenmeyen görünüm eski satışı gösterir, REFRESH sonrası satış listeden düşer
+-- BEGIN;
+-- REFRESH MATERIALIZED VIEW mv_satis_karlilik;
+-- UPDATE Faturalar SET durum = 'IPTAL' WHERE fatura_no = 'FTR2026000001';
+-- CREATE TEMP TABLE once ON COMMIT DROP AS SELECT count(*) AS satir FROM mv_satis_karlilik;
+-- REFRESH MATERIALIZED VIEW mv_satis_karlilik;
+-- SELECT (SELECT satir FROM once) AS yenilemeden_once, count(*) AS yenilemeden_sonra FROM mv_satis_karlilik;
+-- ROLLBACK;
+-- Sonuç: (1, 0)

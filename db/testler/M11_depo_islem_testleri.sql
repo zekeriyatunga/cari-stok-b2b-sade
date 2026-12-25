@@ -252,3 +252,21 @@
 -- ROLLBACK;
 -- Hata Mesajı: ERROR:  Sayım (SAY-DENEME) onaylanamaz: sayılan depoda olmayan lokasyon satırı var
 -- Tetiklenen Kısıt: trg_sayim_onay (tetikleyici: sayım satırlarının lokasyonu sayılan depoda olmalı)
+
+-- Görünümler (Yo-16)
+
+-- Kontrol 10 (Yo-16): vw_transfer_fire: tamamlanan transferde 200 - 195 = 5 adet fire (%2,50), teslim alınmamış transferde boş
+-- SELECT transfer_no, durum, gonderilen_miktar, teslim_alinan_miktar, fire_miktari, fire_yuzdesi FROM vw_transfer_fire ORDER BY transfer_no;
+-- Sonuç: (TRF-2027-0001, TALEP, 100.000, NULL, NULL, NULL); (TRF-2027-0002, TAMAM, 200.000, 195.000, 5.000, 2.50)
+
+-- Kontrol 11 (Yo-16): vw_ortalama_maliyet: tek girişli ürünlerde ortalama, girişin maliyetidir (eldiven M'nin girişinde maliyet yok, listede çıkmaz)
+-- SELECT isletme_id, sku, giris_miktari, ortalama_maliyet FROM vw_ortalama_maliyet ORDER BY sku;
+-- Sonuç: (1, ELD-NTR-001-S, 1700.000, 9.8000); (1, TRM-DIJ-01-STD, 40.000, 120.0000)
+
+-- Kontrol 12 (Yo-16): 1700 adet 9,80'den, 300 adet 12,80'den girince ortalama (1700 x 9,80 + 300 x 12,80) / 2000 = 10,25 (basit ortalama 11,30 olurdu)
+-- BEGIN;
+-- SET LOCAL app.kullanici_id = '1';
+-- CALL sp_stok_hareketi_yaz(2, 1, 1, 'GIRIS', 300, 12.80, NULL);
+-- SELECT giris_miktari, ortalama_maliyet FROM vw_ortalama_maliyet WHERE sku = 'ELD-NTR-001-S';
+-- ROLLBACK;
+-- Sonuç: (2000.000, 10.2500)

@@ -93,6 +93,9 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- şifre doğrulama (fn_kimlik_dogrul
 \i db/03_view/vw_kasa_banka_bakiye.sql
 \i db/03_view/vw_cek_senet_portfoy.sql
 \i db/03_view/vw_cari_yaslandirma.sql
+\i db/03_view/vw_transfer_fire.sql
+\i db/03_view/vw_ortalama_maliyet.sql
+\i db/03_view/mv_satis_karlilik.sql
 
 -- Yetkiler (EN SONDA kalmalı: kendinden önce kurulan bütün nesnelere yetki verir)
 \i db/05_yetkiler/yetkiler.sql
