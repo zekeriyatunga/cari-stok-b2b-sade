@@ -26,3 +26,56 @@
 -- Hata Mesajı: ERROR:  duplicate key value violates unique constraint "faturalar_fatura_no_key"
 -- Detay: DETAIL:  Key (fatura_no)=(FTR2026000001) already exists.
 -- Tetiklenen Kısıt: faturalar_fatura_no_key (UNIQUE fatura_no)
+
+-- =====================================================================
+-- Tablo 80: Fatura_Detaylari Hatalı Giriş Testleri (Em-09)
+-- Not: Her sorguyu tek tek çalıştırıp PostgreSQL'in gerçek hata metnini
+--      yorum satırı olarak altına yapıştır.
+-- =====================================================================
+
+-- Test 1: Hem irsaliye_detay_id hem aciklama dolu (chk_fatura_detaylari_kaynak_tek beklenir)
+INSERT INTO Fatura_Detaylari (fatura_id, irsaliye_detay_id, aciklama, miktar, birim_fiyat, kdv_orani)
+VALUES (
+    (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000001'),
+    (SELECT irsaliye_detay_id FROM Irsaliye_Detaylari ORDER BY irsaliye_detay_id LIMIT 1),
+    'Hem irsaliye hem açıklama',
+    5.000, 100.00, 20.00
+);
+
+-- Test 2: Hem irsaliye_detay_id hem aciklama boş (chk_fatura_detaylari_kaynak_tek beklenir)
+INSERT INTO Fatura_Detaylari (fatura_id, irsaliye_detay_id, aciklama, miktar, birim_fiyat, kdv_orani)
+VALUES (
+    (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000001'),
+    NULL,
+    NULL,
+    5.000, 100.00, 20.00
+);
+
+-- Test 3: Negatif miktar (chk_fatura_detaylari_miktar beklenir)
+INSERT INTO Fatura_Detaylari (fatura_id, aciklama, miktar, birim_fiyat, kdv_orani)
+VALUES (
+    (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000001'),
+    'Negatif miktar denemesi',
+    -3.000, 100.00, 20.00
+);
+
+-- Test 4: İskonto oranı 120 (chk_fatura_detaylari_iskonto_orani beklenir)
+INSERT INTO Fatura_Detaylari (fatura_id, aciklama, miktar, birim_fiyat, iskonto_orani, kdv_orani)
+VALUES (
+    (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000001'),
+    'Geçersiz iskonto denemesi',
+    1.000, 100.00, 120.00, 20.00
+);
+
+
+-- Test 1 çıktısı:
+-- ERROR:  new row for relation "fatura_detaylari" violates check constraint "chk_fatura_detaylari_kaynak_tek"
+
+-- Test 2 çıktısı:
+-- ERROR:  new row for relation "fatura_detaylari" violates check constraint "chk_fatura_detaylari_kaynak_tek"
+
+-- Test 3 çıktısı:
+-- ERROR:  new row for relation "fatura_detaylari" violates check constraint "chk_fatura_detaylari_miktar"
+
+-- Test 4 çıktısı:
+-- ERROR:  new row for relation "fatura_detaylari" violates check constraint "chk_fatura_detaylari_iskonto_orani"

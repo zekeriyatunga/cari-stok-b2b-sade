@@ -36,3 +36,46 @@ INSERT INTO Faturalar (
         '2027-02-25',
         'TASLAK'
     );
+
+ -- =====================================================================
+-- Tablo 80: Fatura_Detaylari Örnek Verileri (Em-09)
+-- Ön koşul: M09_lojistik_veri.sql (Irsaliye_Detaylari) yüklü olmalı
+-- =====================================================================
+
+INSERT INTO Fatura_Detaylari (
+    fatura_id, irsaliye_detay_id, aciklama,
+    miktar, birim_fiyat, iskonto_orani, kdv_orani, tevkifat_orani
+) VALUES
+    -- FTR2026000001: İrsaliye kalemine bağlı mal satırı
+    (
+        (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000001'),
+        (SELECT irsaliye_detay_id FROM Irsaliye_Detaylari ORDER BY irsaliye_detay_id LIMIT 1),
+        NULL,
+        10.000,
+        250.00,
+        5.00,
+        20.00,
+        0.00
+    ),
+    -- FTR2026000001: Açıklamalı hizmet / nakliye satırı
+    (
+        (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000001'),
+        NULL,
+        'Nakliye ve sigorta bedeli',
+        1.000,
+        1500.00,
+        0.00,
+        20.00,
+        0.00
+    ),
+    -- FTR2026000002: Açıklamalı fiyat farkı satırı
+    (
+        (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000002'),
+        NULL,
+        'Dönem sonu fiyat farkı yansıtması',
+        1.000,
+        800.00,
+        0.00,
+        20.00,
+        0.00
+    );
