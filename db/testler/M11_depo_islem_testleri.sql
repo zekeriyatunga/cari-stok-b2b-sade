@@ -152,3 +152,15 @@
 -- ROLLBACK;
 -- Hata Mesajı: ERROR:  Hareket yönü GIRIS ya da CIKIS olmalı (verilen: TRANSFER)
 -- Tetiklenen Kısıt: sp_stok_hareketi_yaz (prosedür: yön GIRIS ya da CIKIS)
+
+-- --- Tur 5 Test Senaryoları (Bu-10) ---
+-- Not: Bu ortamda .env / yerel PostgreSQL kimlik bilgileri bulunmadığından aşağıdaki denemeler çalıştırılamadı;
+--      yerel PostgreSQL'de çalıştırılıp gerçek hata metni kopyalanmalıdır.
+
+-- Deneme 20 (Bu-10): Stok_Hareketleri kaydını güncelleme denemesi (trg_defter_degistirilemez)
+-- UPDATE Stok_Hareketleri SET miktar = 1 WHERE hareket_id = (SELECT MIN(hareket_id) FROM Stok_Hareketleri);
+-- Beklenen: trg_defter_degistirilemez ('stok_hareketleri tablosunda UPDATE işlemi yasaktır...')
+
+-- Deneme 21 (Bu-10): Stok_Hareketleri kaydını silme denemesi (trg_defter_degistirilemez)
+-- DELETE FROM Stok_Hareketleri WHERE hareket_id = (SELECT MIN(hareket_id) FROM Stok_Hareketleri);
+-- Beklenen: trg_defter_degistirilemez ('stok_hareketleri tablosunda DELETE işlemi yasaktır...')
