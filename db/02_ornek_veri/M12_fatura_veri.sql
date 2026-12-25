@@ -80,3 +80,7 @@ INSERT INTO Fatura_Detaylari (
         20.00,
         0.00
     );
+
+-- Fatura onayı (Zk-04): FTR2026000001 onaylanır; trg_fatura_onay_cari Anadolu (alacaklı) - Marmara (borçlu)
+-- arasına 4650,00 TL borç kaydı açar. FTR2026000002 TASLAK kalır, cariye yazılmaz.
+UPDATE Faturalar SET durum = 'ONAYLANDI' WHERE fatura_no = 'FTR2026000001';
