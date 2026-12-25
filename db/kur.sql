@@ -91,5 +91,14 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- şifre doğrulama (fn_kimlik_dogrul
 \i db/03_view/vw_cek_senet_portfoy.sql
 \i db/03_view/vw_cari_yaslandirma.sql
 
+-- Buğra (Tur 5): stok hareket/bakiye, defter koruma, irsaliye/sevk, denetim ve görünümler
+\i db/04_fonksiyon_trigger/trg_stok_hareket_bakiye.sql
+\i db/04_fonksiyon_trigger/trg_defter_degistirilemez.sql
+\i db/04_fonksiyon_trigger/trg_sevk_uygunluk.sql
+\i db/04_fonksiyon_trigger/trg_irsaliye_stok.sql
+\i db/04_fonksiyon_trigger/trg_audit_log.sql
+\i db/03_view/vw_depo_stok.sql
+\i db/03_view/vw_fefo_envanter.sql
+
 -- Yetkiler (EN SONDA kalmalı: kendinden önce kurulan bütün nesnelere yetki verir)
 \i db/05_yetkiler/yetkiler.sql

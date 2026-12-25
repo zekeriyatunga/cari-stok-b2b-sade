@@ -92,3 +92,27 @@
 -- Hata Mesajı: ERROR: cannot insert a non-DEFAULT value into column "kullanilabilir_miktar"
 -- Detay: Column "kullanilabilir_miktar" is a generated column.
 -- Tetiklenen Kısıt: GENERATED ALWAYS AS (fiziksel_miktar - rezerve_miktar) STORED tanımı
+
+-- --- Tur 5 Test Senaryoları (Bu-09 ve Bu-14) ---
+-- Not: Bu ortamda .env / yerel PostgreSQL kimlik bilgileri bulunmadığından aşağıdaki denemeler çalıştırılamadı;
+--      yerel PostgreSQL'de çalıştırılıp gerçek hata metni kopyalanmalıdır.
+
+-- Deneme 16 (Bu-09): Bakiyeden fazla çıkış hareketi ekleme (trg_stok_hareket_bakiye -> chk_stok_bakiyeleri_fiziksel)
+-- BEGIN;
+-- INSERT INTO Stok_Hareketleri (hareket_tipi_id, varyant_id, lokasyon_id, lot_id, miktar, sayim_detay_id, kullanici_id)
+-- VALUES (
+--     (SELECT hareket_tipi_id FROM Hareket_Tipleri WHERE kod = 'SAYIM_EKSIK'),
+--     (SELECT varyant_id FROM Urun_Varyantlari WHERE sku = 'TRM-DIJ-01-STD'),
+--     (SELECT lokasyon_id FROM Depo_Lokasyonlari WHERE barkod = 'LOC-MRK-A010201'),
+--     NULL, 99999.000,
+--     (SELECT sd.sayim_detay_id FROM Stok_Sayim_Detaylari sd JOIN Depo_Lokasyonlari l ON l.lokasyon_id = sd.lokasyon_id WHERE l.barkod = 'LOC-MRK-A010201' LIMIT 1),
+--     (SELECT kullanici_id FROM Kullanicilar WHERE kullanici_adi = 'zekeriya.admin')
+-- );
+-- ROLLBACK;
+-- Beklenen Kısıt: chk_stok_bakiyeleri_fiziksel (CHECK fiziksel_miktar >= 0)
+
+-- Kontrol 1 (Bu-14): vw_depo_stok görünümü depo ve varyant bazlı özet
+-- SELECT depo_kodu, sku, fiziksel_miktar, rezerve_miktar, kullanilabilir_miktar FROM vw_depo_stok ORDER BY depo_kodu, sku;
+
+-- Kontrol 2 (Bu-14): vw_fefo_envanter görünümü yalnız ONAYLI ve kullanılabilir > 0 lotları SKT sırasıyla döndürür
+-- SELECT depo_kodu, lokasyon_barkod, sku, lot_no, son_kullanma_tarihi, kullanilabilir_miktar FROM vw_fefo_envanter;

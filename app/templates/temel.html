@@ -13,6 +13,7 @@
         <nav aria-label="Ana menü">
             <a href="{{ url_for('giris.anasayfa') }}">Anasayfa</a>
             <a href="{{ url_for('siparis.liste') }}">Siparişler</a>
+            <a href="{{ url_for('stok.bakiye') }}">Stok bakiyesi</a>
             <a href="{{ url_for('stok.hareket') }}">Stok giriş/çıkış</a>
         </nav>
         <form method="post" action="{{ url_for('giris.cikis') }}">
