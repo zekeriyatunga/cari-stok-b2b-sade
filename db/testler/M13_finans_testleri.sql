@@ -253,3 +253,59 @@ UPDATE Siparisler
  );
 -- ERROR:  Cari risk limiti aşıldı: Mevcut bakiye (25500.00) + sipariş tutarı (999999.00) = 1025499.00, toplam limit = 400000.00.
 -- CONTEXT:  PL/pgSQL function fn_cari_risk_kontrol() line 33 at RAISE
+
+
+-- ============================================================================
+-- Zk-04: trg_fatura_onay_cari ve trg_odeme_cari (cari defterine yazan tetikleyiciler)
+-- Ön koşul: M12_fatura_veri.sql (FTR2026000001 onaylı, FTR2026000002 taslak) yüklenmiş olmalıdır.
+-- ============================================================================
+
+-- Kontrol 3 (Zk-04): Onaylı fatura cariye tek borç kaydı olarak yazıldı (alacaklı, borçlu, borç, alacak, ters mi)
+-- SELECT alacakli_isletme_id, borclu_isletme_id, borc_tutari, alacak_tutari, ters_kayit_mi FROM Cari_Hareketler WHERE fatura_id = (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000001');
+-- Sonuç: (1, 2, 4650.00, 0.00, false)
+
+-- Kontrol 4 (Zk-04): Onaylı havale ödemesi parayı alan ile ödeyen arasına alacak kaydı açtı; IPTAL eklenen ödeme cariye yazılmadı
+-- SELECT o.odeme_no, c.alacakli_isletme_id, c.borclu_isletme_id, c.alacak_tutari FROM Odemeler o LEFT JOIN Cari_Hareketler c ON c.odeme_id = o.odeme_id WHERE o.odeme_no IN ('ODM-2027-0001', 'ODM-2027-0003') ORDER BY o.odeme_no;
+-- Sonuç: (ODM-2027-0001, 2, 1, 7000.00); (ODM-2027-0003, NULL, NULL, NULL)
+
+-- Kontrol 5 (Zk-04): Onaylı fatura iptal edilince ters kayıt yazılır, faturanın cari etkisi sıfırlanır
+-- BEGIN;
+-- UPDATE Faturalar SET durum = 'IPTAL' WHERE fatura_no = 'FTR2026000001';
+-- SELECT count(*), SUM(borc_tutari - alacak_tutari) FROM Cari_Hareketler WHERE fatura_id = (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000001');
+-- ROLLBACK;
+-- Sonuç: (2, 0.00)
+
+-- Kontrol 6 (Zk-04): Onaylı ödeme iptal edilince ters kayıt (borç) yazılır, ödemenin cari etkisi sıfırlanır
+-- BEGIN;
+-- UPDATE Odemeler SET durum = 'IPTAL' WHERE odeme_no = 'ODM-2027-0001';
+-- SELECT count(*), SUM(borc_tutari - alacak_tutari) FROM Cari_Hareketler WHERE odeme_id = (SELECT odeme_id FROM Odemeler WHERE odeme_no = 'ODM-2027-0001');
+-- ROLLBACK;
+-- Sonuç: (2, 0.00)
+
+-- Kontrol 7 (Zk-04): Taslak fatura cariye yazılmaz
+-- SELECT count(*) FROM Cari_Hareketler WHERE fatura_id = (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000002');
+-- Sonuç: 0
+
+-- Deneme 21 (Zk-04): Onaylı faturayı taslağa döndürme
+-- UPDATE Faturalar SET durum = 'TASLAK' WHERE fatura_no = 'FTR2026000001';
+-- Hata Mesajı: ERROR:  Onaylanmış fatura (FTR2026000001) taslağa döndürülemez; iptal edilip yeniden kesilmelidir
+-- Tetiklenen Kısıt: trg_fatura_onay_cari (tetikleyici: onaylı fatura geri açılamaz)
+
+-- Deneme 22 (Zk-04): İptal edilmiş ödemeyi yeniden onaylama
+-- UPDATE Odemeler SET durum = 'ONAYLANDI' WHERE odeme_no = 'ODM-2027-0003';
+-- Hata Mesajı: ERROR:  İptal edilmiş ödeme (ODM-2027-0003) yeniden onaylanamaz; yeni ödeme girilmelidir
+-- Tetiklenen Kısıt: trg_odeme_cari (tetikleyici: iptal edilmiş ödeme yeniden onaylanamaz)
+
+-- Deneme 23 (Zk-04): Aynı faturanın cariye elle ikinci kez yazılması
+-- INSERT INTO Cari_Hareketler (alacakli_isletme_id, borclu_isletme_id, fatura_id, para_birimi_id, borc_tutari) VALUES (1, 2, (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000001'), 1, 4650.00);
+-- Hata Mesajı: ERROR:  duplicate key value violates unique constraint "uq_cari_hareketler_fatura_ters"
+-- Detay: DETAIL:  Key (fatura_id, ters_kayit_mi)=(1, f) already exists.
+-- Tetiklenen Kısıt: uq_cari_hareketler_fatura_ters (UNIQUE fatura_id, ters_kayit_mi)
+
+-- Deneme 24 (Zk-04): Kalemsiz faturayı onaylama
+-- BEGIN;
+-- DELETE FROM Fatura_Detaylari WHERE fatura_id = (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000002');
+-- UPDATE Faturalar SET durum = 'ONAYLANDI' WHERE fatura_no = 'FTR2026000002';
+-- ROLLBACK;
+-- Hata Mesajı: ERROR:  Fatura (FTR2026000002) onaylanamadı: kalemi yok ya da toplamı sıfır
+-- Tetiklenen Kısıt: trg_fatura_onay_cari (tetikleyici: toplamı sıfır olan fatura onaylanamaz)

@@ -58,6 +58,7 @@ INSERT INTO Cek_Senetler (evrak_tipi, portfoy_no, seri_no, banka_id, kesideci_is
 );
 
 -- 5. Odemeler (88) — 3 ödeme: havale (iki tarafın banka hesabı), çek (portföydeki çek), iptal edilmiş nakit (Anadolu'nun kasasına)
+-- Not: trg_odeme_cari, ONAYLANDI eklenen iki ödeme için parayı alan (alacaklı) - ödeyen (borçlu) arasına alacak kaydı açar; IPTAL ödeme cariye yazılmaz.
 INSERT INTO Odemeler (odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id, para_birimi_id, kur_degeri,
                       tutar, odeme_tarihi, dekont_no, cek_senet_id, odeyen_kasa_id, odeyen_banka_hesap_id,
                       alan_kasa_id, alan_banka_hesap_id, durum) VALUES
