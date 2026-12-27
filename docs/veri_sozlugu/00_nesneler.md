@@ -2,7 +2,7 @@
 
 Bu dosya veri sözlüğünün 4. ve 5. bölümlerinin kopyasıdır (55 tabloya sadeleştirilmiş hâli). Her nesnenin sahibi sütunda yazılıdır.
 
-## Tetikleyiciler (19)
+## Tetikleyiciler (20)
 
 - **trg_kategori_dongu_engel** — Kategoriler BEFORE INSERT/UPDATE. Üst kategori zincirinde kaydın kendisi varsa (özyinelemeli sorgu) işlemi reddeder. *(Sahibi: Yoldas)*
 - **trg_fiyat_gecmisi** — Urun_Varyantlari AFTER UPDATE OF liste_fiyati. Eski ve yeni fiyatı Urun_Fiyat_Gecmisi'ne yazar. *(Sahibi: Yoldas)*
@@ -15,14 +15,14 @@ Bu dosya veri sözlüğünün 4. ve 5. bölümlerinin kopyasıdır (55 tabloya s
 - **trg_sayim_onay** — Stok_Sayimlari AFTER UPDATE OF durum. ONAYLANDI olduğunda fark kadar SAYIM_FAZLA veya SAYIM_EKSIK hareketi üretir; satırlardaki lokasyonlar sayılan depoda olmalı. Onaylanan ya da iptal edilen sayımın durumu değişmez. Kullanıcıyı `app.kullanici_id`'den okur, boşsa reddeder. *(Sahibi: Yoldas)*
 - **trg_audit_log** — Siparisler, Faturalar, Urun_Varyantlari, Musteri_Ozel_Fiyatlar, Cari_Risk_Limitleri AFTER UPDATE/DELETE. Eski ve yeni satırı JSONB olarak Sistem_Loglari'na yazar. *(Sahibi: Bugra)*
 - **trg_siparis_onay** — Siparisler AFTER UPDATE OF durum_id. Stok rezerve etmeyen durumdan rezerve eden duruma geçişte her kalemin temel birimdeki eksik miktarını satıcının stoğundan vw_fefo_envanter sırasıyla (SKT'si en yakın ONAYLI lot önce; lotsuz üründe lotsuz bakiye) rezerve eder. Bakiye satırları stok_id sırasıyla SELECT … FOR UPDATE ile kilitlenir; stok yetmezse istisna ile onay dahil her şey geri alınır. Rezerve eden durumdan çıkışta (IPTAL, TAMAMLANDI) kalan AKTIF rezervasyonları IPTAL yapar. SECURITY DEFINER. *(Sahibi: Zekeriya)*
-- **trg_siparis_onay_risk** — Siparisler BEFORE UPDATE OF durum_id. Yalnızca rezerve eden duruma girişte, stok ayrılmadan önce cari bakiye + sipariş tutarı > toplam limit ise (siparis_engelle_mi) reddeder. trg_cari_risk_kontrol tutar ve taraf değişikliklerinde çalıştığı için onay geçişi burada denetlenir; iptal gibi geçişler engellenmez. *(Sahibi: Zekeriya)*
+- **trg_siparis_onay_risk** — Siparisler BEFORE UPDATE OF durum_id. Yalnızca rezerve eden duruma girişte, stok ayrılmadan önce cari bakiye + sipariş tutarı > toplam limit ise (siparis_engelle_mi) reddeder; iptal gibi geçişler engellenmez. trg_cari_risk_kontrol artık durum_id'de de çalıştığı ve ada göre önce çalıştığı için aynı koşulda ret mesajını o verir; bu tetikleyici ikinci bir güvencedir. *(Sahibi: Zekeriya)*
 - **trg_siparis_durum_tarihce** — Siparisler AFTER UPDATE OF durum_id. Geçişi Siparis_Durum_Tarihcesi'ne yazar. Kullanıcıyı `app.kullanici_id` oturum değişkeninden okur, boşsa işlemi reddeder. *(Sahibi: Zekeriya)*
 - **trg_rezervasyon_bakiye** — Stok_Rezervasyonlari AFTER INSERT/UPDATE/DELETE. İlgili (varyant, lokasyon, lot) bakiye satırının rezerve_miktar değerini AKTIF rezervasyonların toplamından yeniden hesaplar; varyant sipariş kaleminden okunur. Bakiye satırı olmayan yerden AKTIF rezervasyonu reddeder, fiziksel miktarı aşan rezervi CHECK kısıtı reddeder. *(Sahibi: Zekeriya)*
 - **trg_belge_toplam** — Teklif_Detaylari, Siparis_Detaylari, Fatura_Detaylari AFTER INSERT/UPDATE/DELETE. Başlıktaki genel_toplam'ı kalemlerden yeniden hesaplar (istisna a); belge tipini TG_TABLE_NAME ile ayırır. İskonto düşülmüş, KDV dahil tutardır; faturada tevkifat oranı kadar KDV düşülür (matrah x (1 + KDV x (1 - tevkifat))). *(Sahibi: Zekeriya)*
-- **trg_cari_risk_kontrol** — Siparisler BEFORE UPDATE OF durum_id. Onaya geçişte vw_cari_risk_durumu ile limiti kontrol eder; siparis_engelle_mi ise reddeder, değilse uyarı (NOTICE) verir. *(Sahibi: Emin)*
+- **trg_cari_risk_kontrol** — Siparisler BEFORE INSERT / UPDATE OF genel_toplam, alici_isletme_id, satici_isletme_id, para_birimi_id, durum_id. Yalnızca stok rezerve eden durumdaki siparişte (stok_rezerve_eder_mi) cari bakiye + sipariş tutarı limiti aşıyorsa siparis_engelle_mi ise reddeder, değilse uyarı (NOTICE) verir; taslak ve iptal siparişler denetlenmez. *(Sahibi: Emin)*
 - **trg_fatura_onay_cari** — Faturalar AFTER UPDATE OF durum. ONAYLANDI: tek cari kayıt (SATIS, FIYAT_FARKI, KUR_FARKI alıcıya borç; IADE eski satıcıya karşı alacak). IPTAL: onaydaki kaydın tek ters kaydı. Kalemsiz (toplamı sıfır) fatura onaylanamaz; onaylı fatura taslağa, iptal edilmiş fatura başka duruma dönemez. *(Sahibi: Zekeriya)*
 - **trg_odeme_cari** — Odemeler AFTER INSERT / UPDATE OF durum. ONAYLANDI ödeme için parayı alan (alacaklı) ile ödeyen (borçlu) arasına alacak kaydı açar; iptalde tek ters kayıt yazar. İptal edilmiş ödeme yeniden onaylanamaz. *(Sahibi: Zekeriya)*
-- **trg_odeme_kontrol** — Odemeler BEFORE INSERT/UPDATE. Ödeme yöntemi çek/senet gerektiriyorsa cek_senet_id dolu, gerektirmiyorsa boş olmalı; seçilen kasa şubesi üzerinden ödeyen (veya alan) işletmeye ait olmalı; kasa ve banka hesabının para birimi ödemenin para birimiyle aynı olmalı. Bakiye kontrolü yapmaz. *(Sahibi: Emin)*
+- **trg_odeme_kontrol** — Odemeler BEFORE INSERT/UPDATE. Ödeme yöntemi çek/senet gerektiriyorsa cek_senet_id dolu, gerektirmiyorsa boş olmalı; seçilen kasa şubesi üzerinden ödeyen (veya alan) işletmeye ait olmalı; kasa ve banka hesabının para birimi ödemenin para birimiyle aynı olmalı. Bakiye kontrolü yapmaz. *(Sahibi: Zekeriya; sadeleştirmede hesap ve çek hareketi tetikleyicilerinin yerine yazıldı)*
 - **trg_odeme_kapatma_kontrol** — Odeme_Kapatmalari BEFORE INSERT/UPDATE. Kapatma toplamı ödeme tutarını, fatura için kapatılan toplam fatura tutarını aşamaz; taraflar aynı olmalı. *(Sahibi: Emin)*
 
 ## Fonksiyonlar, prosedürler, görünümler
@@ -39,7 +39,7 @@ Bu dosya veri sözlüğünün 4. ve 5. bölümlerinin kopyasıdır (55 tabloya s
 - **vw_fefo_envanter** (Görünüm) — Kullanılabilir stok, SKT'ye göre sıralı (rezervasyon kaynağı). *(Sahibi: Bugra)*
 - **vw_transfer_fire** (Görünüm) — Transfer kalemi bazında gönderilen – teslim alınan farkı ve yüzdesi; mal teslim alınana kadar fire boştur. *(Sahibi: Yoldas)*
 - **vw_siparis_sevk_durumu** (Görünüm) — Sipariş kalemi bazında sipariş edilen, sevk edilen ve kalan miktar (ürünün temel biriminde, fn_birim_cevir ile); iptal edilmiş ve iade irsaliyeleri sevk sayılmaz, fazla sevk ayrı sütunda. *(Sahibi: Zekeriya)*
-- **vw_fatura_odeme_durumu** (Görünüm) — Fatura bazında kapatılan ve kalan tutar, vade durumu. *(Sahibi: Emin)*
+- **vw_fatura_odeme_durumu** (Görünüm) — Fatura bazında onaylı ödemelerle kapatılan ve kalan tutar; ödeme durumu IPTAL / KAPALI / GECIKTI (vadesi geçmiş, kalanı var) / KISMI / ACIK. *(Sahibi: Emin)*
 - **vw_cari_bakiye / vw_cari_risk_durumu** (Görünüm) — Firma çifti bazında bakiye; limit, açık risk ve kalan limit. *(Sahibi: Emin)*
 - **vw_cari_yaslandirma** (Görünüm) — Açık alacakların 0–30, 31–60, 61–90, 90+ gün dağılımı. *(Sahibi: Emin)*
 - **vw_kasa_banka_bakiye / vw_cek_senet_portfoy** (Görünüm) — Kasa ve banka hesabı bakiyeleri Odemeler'deki ödeyen/alan kasa ve hesap sütunlarından; çek/senet portföyü Cek_Senetler.durum ve alacaklı işletmeden. *(Sahibi: Emin)*
