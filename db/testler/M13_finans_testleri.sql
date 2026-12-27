@@ -323,7 +323,7 @@ UPDATE Siparisler
 -- CALL sp_odeme_kaydet(p_odeyen_id => 2, p_alan_id => 1, p_yontem_id => 2, p_para_birimi_id => 1, p_tutar => 5000, p_odeme_tarihi => '2027-02-01', p_fatura_idler => ARRAY[1, 2], p_kapatma_tutarlari => ARRAY[4650, 350], p_alan_kasa_id => 1);
 -- SELECT fatura_no, odenen_tutar, kalan_tutar, odeme_durumu FROM vw_fatura_odeme_durumu ORDER BY fatura_no;
 -- ROLLBACK;
--- Sonuç: (FTR2026000001, 4650.00, 0.00, ODENDI); (FTR2026000002, 350.00, 610.00, KISMI)
+-- Sonuç: (FTR2026000001, 4650.00, 0.00, KAPALI); (FTR2026000002, 350.00, 610.00, KISMI)
 
 -- Kontrol 9 (Yo-18): Ödemenin cari kaydını trg_odeme_cari tek satır alacak olarak açar
 -- BEGIN;

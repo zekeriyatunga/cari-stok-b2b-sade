@@ -74,7 +74,7 @@ SELECT s.siparis_no, d.kod AS durum, s.genel_toplam, t.durum AS teklif_durumu
 
 -- ============================================================
 -- 3. Sipariş onayı: risk kontrolü + FEFO rezervasyon
---    trg_siparis_onay_risk (BEFORE) limiti, trg_siparis_onay (AFTER) stoğu ayırır.
+--    trg_cari_risk_kontrol (BEFORE) limiti, trg_siparis_onay (AFTER) stoğu ayırır.
 -- ============================================================
 UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAY_BEKLIYOR') WHERE siparis_id = :siparis_id;
 UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAYLANDI')     WHERE siparis_id = :siparis_id;
@@ -125,7 +125,7 @@ UPDATE Cari_Risk_Limitleri SET acik_hesap_limiti = 20000, cek_senet_limiti = 0
 UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAYLANDI')
  WHERE siparis_no = 'SIP-2027-0002';
 \set ON_ERROR_STOP on
--- Hata: ERROR:  Sipariş (SIP-2027-0002) onaylanamaz: cari risk limiti aşılıyor (bakiye 29650.00, sipariş 13800.00, limit 20000.00)
+-- Hata: ERROR:  Cari risk limiti aşıldı: Mevcut bakiye (29650.00) + sipariş tutarı (13800.00) = 43450.00, toplam limit = 20000.00.
 -- (Örnek verideki asıl limit 400.000 TL; R1'deki ret stok yüzündendi, burada stoğa gelmeden limit reddediyor.)
 ROLLBACK TO SAVEPOINT r2;
 
@@ -238,7 +238,7 @@ SELECT o.tutar, o.durum, k.tutar AS kapatilan
 -- Beklenen: 4290.00 | ONAYLANDI | 4290.00
 
 SELECT fatura_no, genel_toplam, odenen_tutar, kalan_tutar, odeme_durumu FROM vw_fatura_odeme_durumu WHERE fatura_id = :fatura_id;
--- Beklenen: FTR<yıl><sıra> | 4290.00 | 4290.00 | 0.00 | ODENDI
+-- Beklenen: FTR<yıl><sıra> | 4290.00 | 4290.00 | 0.00 | KAPALI
 
 
 -- ------------------------------------------------------------
