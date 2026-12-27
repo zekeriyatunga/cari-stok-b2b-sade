@@ -29,13 +29,13 @@ Bunların dışında türetilebilir sütun yok: sevk edilen/kalan miktar, ödene
 | Adım | Ne olur | Anlatan |
 |---|---|---|
 | 1–2 | Teklif KABUL → `sp_tekliften_siparis_olustur` ile TASLAK sipariş; teklif SIPARIS olur, ikinci kez çevrilemez. | Zekeriya |
-| 3 | Onay → `trg_siparis_onay_risk` limiti, `trg_siparis_onay` stoğu FEFO ile ayırır; kullanılabilir 1150 → 850. | Zekeriya |
+| 3 | Onay → `trg_cari_risk_kontrol` limiti, `trg_siparis_onay` stoğu FEFO ile ayırır; kullanılabilir 1150 → 850. | Zekeriya |
 | ★ R1 | **Aynı stok iki müşteriye satılamaz:** 1000 adetlik ikinci sipariş onaylanamaz, "eksik 150". Bakiye satırları `FOR UPDATE` ile kilitlenir. | Zekeriya |
 | ★ R2 | **Kredi limiti:** limit 20.000'e düşürülünce aynı onay reddedilir; limit değişikliği Sistem_Loglari'na düşer. | Emin |
 | 4 | İrsaliye → `trg_sevk_uygunluk` kontrol, `trg_irsaliye_stok` SATIS_CIKIS yazar; rezervasyon SEVK, fiziksel 850. | Buğra |
 | ★ R3 | **Karantinadaki lot sevk edilemez.** | Buğra |
 | 5–6 | `sp_irsaliyelerden_fatura_kes` → TASLAK fatura; onayda `trg_fatura_onay_cari` tek cari kayıt yazar (UNIQUE (fatura_id, ters_kayit_mi)). | Yoldaş (kesim), Zekeriya (onay) |
-| 7 | `sp_odeme_kaydet` → ödeme ve kapatma tek transaction'da; `vw_fatura_odeme_durumu` = ODENDI. | Yoldaş |
+| 7 | `sp_odeme_kaydet` → ödeme ve kapatma tek transaction'da; `vw_fatura_odeme_durumu` = KAPALI. | Yoldaş |
 | ★ R4 | **Ödemeden fazla kapatma:** prosedür atlanıp doğrudan tabloya yazılsa bile `trg_odeme_kapatma_kontrol` reddeder. | Emin |
 | 8 | Stok bakiyesi = hareket toplamı (850 = 850); betik ROLLBACK ile biter, tekrar oynatılabilir. | Buğra |
 

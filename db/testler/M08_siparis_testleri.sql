@@ -171,14 +171,14 @@
 -- Hata Mesajı: ERROR:  Sipariş (SIP-2027-0002) onaylanamaz: ELD-NTR-001-M için yeterli stok yok (istenen 10.000, eksik 10.000)
 -- Tetiklenen Kısıt: trg_siparis_onay (tetikleyici: vw_fefo_envanter yalnızca ONAYLI lotları verir)
 
--- Deneme 13 (Zk-03): Cari risk limiti aşılırken onay: stok ayrılmadan önce trg_siparis_onay_risk reddeder
+-- Deneme 13 (Zk-03): Cari risk limiti aşılırken onay: stok ayrılmadan önce BEFORE tetikleyici reddeder
 -- BEGIN;
 -- SET LOCAL app.kullanici_id = '1';
 -- UPDATE Cari_Risk_Limitleri SET acik_hesap_limiti = 1000, cek_senet_limiti = 0 WHERE alacakli_isletme_id = 1 AND borclu_isletme_id = 2;
 -- UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAYLANDI') WHERE siparis_no = 'SIP-2027-0002';
 -- ROLLBACK;
--- Hata Mesajı: ERROR:  Sipariş (SIP-2027-0002) onaylanamaz: cari risk limiti aşılıyor (bakiye 29650.00, sipariş 13800.00, limit 1000.00)
--- Tetiklenen Kısıt: trg_siparis_onay_risk (tetikleyici: rezerve eden duruma girişte cari risk limiti)
+-- Hata Mesajı: ERROR:  Cari risk limiti aşıldı: Mevcut bakiye (29650.00) + sipariş tutarı (13800.00) = 43450.00, toplam limit = 1000.00.
+-- Tetiklenen Kısıt: trg_cari_risk_kontrol (tetikleyici: rezerve eden duruma girişte cari risk limiti; ada göre trg_siparis_onay_risk'ten önce çalışır)
 
 -- Kontrol 12 (Zk-03): Uygulama rolü (cari_app) rezervasyon tablosuna yazamaz ama siparişi onaylayınca rezervasyonu tetikleyici yazar
 -- BEGIN;
