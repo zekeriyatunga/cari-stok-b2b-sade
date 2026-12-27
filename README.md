@@ -1,6 +1,6 @@
 # Cari-Stok B2B Projesi (Sade — 13 Modül, 55 Tablo)
 
-Bu repo, 96 tabloluk v5 tasarımının 55 tabloya sadeleştirilmiş kopyasıdır. Kaldırılan tabloların dosya numaraları boş bırakıldı; `db/01_tablolar/` ve veri sözlüğündeki numara boşlukları bu sadeleştirmeden gelir.
+Bu repo, 55 tabloya sadeleştirilmiş B2B cari ve stok veritabanını ve Flask uygulamasını içerir. `db/01_tablolar/` ve veri sözlüğündeki numara boşlukları bu sadeleştirmeden gelir.
 
 ## 1. Geliştirme Ortamı Kurulumu (K-00)
 
