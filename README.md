@@ -168,3 +168,4 @@ git add .
 git commit -m "Tur2: M2 ve M3 tablolari ve M02 ornek verisi eklendi"
 git push -u origin zekeriya/Tur2-M02-M03
 ```
+> **PR Kuralı:** `.github/workflows/kur.yml` otomatik kurulum denetimi yeşil olmadan hiçbir PR birleştirilmez.
