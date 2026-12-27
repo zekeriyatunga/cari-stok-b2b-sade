@@ -49,6 +49,7 @@ cp .env.example .env
    ```powershell
    psql -U postgres -d cari_stok -f db/ornek_veri_yukle.sql
    ```
+   `M13_finans_veri.sql` dosyasının sonunda `REFRESH MATERIALIZED VIEW mv_satis_karlilik;` çalışır; kârlılık raporu ancak bundan sonra dolu gelir. Fatura verisi sonradan değişirse aynı komut elle çalıştırılır.
    Dosyaları tek tek çalıştıracaksanız sıra `db/ornek_veri_yukle.sql` içindeki gibi olmalı ve her birine `-v ON_ERROR_STOP=1` eklenmeli; yoksa bir hata ekrandan kayar ve sonraki dosyalar eksik veriyle yüklenir.
 4. Uygulamanın giriş rolü. Flask süper kullanıcıyla değil, `kur.sql`'in açtığı `cari_app` grubuna üye bir rolle bağlanır. Şifreyi kendiniz seçin ve aynısını `.env` dosyasındaki `DB_PASSWORD` satırına yazın (rol kümeye aittir; makinede bir kez açılır, `sifirla.sql` silmez):
    ```powershell

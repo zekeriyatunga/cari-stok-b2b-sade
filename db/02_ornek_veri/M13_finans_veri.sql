@@ -192,3 +192,7 @@ VALUES
         (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000002'),
         350.00
     );
+
+-- Yo-20: Satış kârlılık raporu (materialized view) örnek veri yüklendikten sonra doldurulur.
+-- Kurulumda boş oluşturulur; fatura ve stok verisi değiştikçe aynı komutla yeniden hesaplanır.
+REFRESH MATERIALIZED VIEW mv_satis_karlilik;
