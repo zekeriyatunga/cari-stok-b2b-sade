@@ -177,7 +177,7 @@
 -- UPDATE Cari_Risk_Limitleri SET acik_hesap_limiti = 1000, cek_senet_limiti = 0 WHERE alacakli_isletme_id = 1 AND borclu_isletme_id = 2;
 -- UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAYLANDI') WHERE siparis_no = 'SIP-2027-0002';
 -- ROLLBACK;
--- Hata Mesajı: ERROR:  Cari risk limiti aşıldı: Mevcut bakiye (29650.00) + sipariş tutarı (13800.00) = 43450.00, toplam limit = 1000.00.
+-- Hata Mesajı: ERROR:  Cari risk limiti aşıldı: Mevcut bakiye (24650.00) + sipariş tutarı (13800.00) = 38450.00, toplam limit = 1000.00.
 -- Tetiklenen Kısıt: trg_cari_risk_kontrol (tetikleyici: rezerve eden duruma girişte cari risk limiti; ada göre trg_siparis_onay_risk'ten önce çalışır)
 
 -- Kontrol 12 (Zk-03): Uygulama rolü (cari_app) rezervasyon tablosuna yazamaz ama siparişi onaylayınca rezervasyonu tetikleyici yazar

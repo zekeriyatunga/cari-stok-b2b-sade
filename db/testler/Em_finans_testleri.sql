@@ -19,7 +19,7 @@ ORDER BY fatura_id;
 /*
    fatura_no   | genel_toplam | odenen_tutar | kalan_tutar | odeme_durumu
 ---------------+--------------+--------------+-------------+--------------
- FTR2026000001 |      4650.00 |      4650.00 |        0.00 | ODENDI
+ FTR2026000001 |      4650.00 |      4650.00 |        0.00 | KAPALI
  FTR2026000002 |       960.00 |       350.00 |      610.00 | KISMI
 (2 rows)
 */

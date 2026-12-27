@@ -319,6 +319,7 @@ UPDATE Siparisler
 
 -- Kontrol 8 (Yo-18): Marmara 5000 TL nakit öder, bir ödeme iki faturayı kapatır: ilki tamamen, ikincisi 350 TL kısmen
 -- BEGIN;
+-- UPDATE Odemeler SET durum = 'IPTAL' WHERE odeme_no = 'ODM-2027-0004';  -- örnek verideki kapatmalar hesaba girmesin (iptal ödeme sayılmaz)
 -- UPDATE Faturalar SET durum = 'ONAYLANDI' WHERE fatura_no = 'FTR2026000002';
 -- CALL sp_odeme_kaydet(p_odeyen_id => 2, p_alan_id => 1, p_yontem_id => 2, p_para_birimi_id => 1, p_tutar => 5000, p_odeme_tarihi => '2027-02-01', p_fatura_idler => ARRAY[1, 2], p_kapatma_tutarlari => ARRAY[4650, 350], p_alan_kasa_id => 1);
 -- SELECT fatura_no, odenen_tutar, kalan_tutar, odeme_durumu FROM vw_fatura_odeme_durumu ORDER BY fatura_no;
@@ -327,6 +328,7 @@ UPDATE Siparisler
 
 -- Kontrol 9 (Yo-18): Ödemenin cari kaydını trg_odeme_cari tek satır alacak olarak açar
 -- BEGIN;
+-- UPDATE Odemeler SET durum = 'IPTAL' WHERE odeme_no = 'ODM-2027-0004';  -- örnek verideki kapatmalar hesaba girmesin (iptal ödeme sayılmaz)
 -- CALL sp_odeme_kaydet(p_odeyen_id => 2, p_alan_id => 1, p_yontem_id => 2, p_para_birimi_id => 1, p_tutar => 4650, p_odeme_tarihi => '2027-02-01', p_fatura_idler => ARRAY[1], p_kapatma_tutarlari => ARRAY[4650], p_alan_kasa_id => 1);
 -- SELECT alacakli_isletme_id, borclu_isletme_id, borc_tutari, alacak_tutari FROM Cari_Hareketler WHERE odeme_id = (SELECT max(odeme_id) FROM Odemeler);
 -- ROLLBACK;
@@ -353,7 +355,8 @@ UPDATE Siparisler
 
 -- Deneme 26 (Yo-18): Faturanın tutarından fazlasını kapatma
 -- CALL sp_odeme_kaydet(p_odeyen_id => 2, p_alan_id => 1, p_yontem_id => 2, p_para_birimi_id => 1, p_tutar => 9000, p_fatura_idler => ARRAY[1], p_kapatma_tutarlari => ARRAY[9000], p_alan_kasa_id => 1);
--- Hata Mesajı: ERROR:  Fatura tutarı aşıldı: Kapatma toplamı (9000.00) fatura genel toplamını (4650.00) geçemez.
+-- Hata Mesajı: ERROR:  Fatura tutarı aşıldı: Kapatma toplamı (13650.00) fatura genel toplamını (4650.00) geçemez.
+-- (Örnek verideki ODM-2027-0004 bu faturayı zaten 4650 ile kapatmış: 4650 + 9000 = 13650.)
 -- Tetiklenen Kısıt: trg_odeme_kapatma_kontrol (tetikleyici: kapatma toplamı fatura tutarını aşamaz)
 
 -- Deneme 27 (Yo-18): Taslak faturayı kapatma (cariye henüz yazılmamış borç)
