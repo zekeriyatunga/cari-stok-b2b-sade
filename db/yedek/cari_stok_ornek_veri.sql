@@ -199,11 +199,22 @@ CREATE FUNCTION public.fn_cari_risk_kontrol() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE
+    v_stok_rezerve   BOOLEAN;
     v_toplam_limit   NUMERIC(16,2);
     v_engelle_mi     BOOLEAN;
     v_mevcut_bakiye  NUMERIC(15,2);
     v_yeni_bakiye    NUMERIC(15,2);
 BEGIN
+    -- Sipariş durumunun stok rezerve edip etmediğini kontrol et
+    SELECT stok_rezerve_eder_mi
+      INTO v_stok_rezerve
+      FROM Siparis_Durumlari
+     WHERE durum_id = NEW.durum_id;
+
+    IF NOT COALESCE(v_stok_rezerve, FALSE) THEN
+        RETURN NEW;
+    END IF;
+
     -- İlgili satıcı (alacaklı) - alıcı (borçlu) çifti için risk limitini al
     SELECT toplam_limit, siparis_engelle_mi
       INTO v_toplam_limit, v_engelle_mi
@@ -212,8 +223,8 @@ BEGIN
        AND borclu_isletme_id   = NEW.alici_isletme_id
        AND para_birimi_id      = NEW.para_birimi_id;
 
-    -- Limit tanımlı değilse veya engelleme kapalıysa izin ver
-    IF NOT FOUND OR NOT COALESCE(v_engelle_mi, FALSE) THEN
+    -- Limit tanımlı değilse izin ver
+    IF NOT FOUND THEN
         RETURN NEW;
     END IF;
 
@@ -229,8 +240,13 @@ BEGIN
     v_yeni_bakiye   := v_mevcut_bakiye + COALESCE(NEW.genel_toplam, 0.00);
 
     IF v_yeni_bakiye > v_toplam_limit THEN
-        RAISE EXCEPTION 'Cari risk limiti aşıldı: Mevcut bakiye (%) + sipariş tutarı (%) = %, toplam limit = %.',
-            v_mevcut_bakiye, COALESCE(NEW.genel_toplam, 0.00), v_yeni_bakiye, v_toplam_limit;
+        IF COALESCE(v_engelle_mi, FALSE) THEN
+            RAISE EXCEPTION 'Cari risk limiti aşıldı: Mevcut bakiye (%) + sipariş tutarı (%) = %, toplam limit = %.',
+                v_mevcut_bakiye, COALESCE(NEW.genel_toplam, 0.00), v_yeni_bakiye, v_toplam_limit;
+        ELSE
+            RAISE NOTICE 'Uyarı: Cari risk limiti aşıldı (engelleme kapalı). Mevcut bakiye (%) + sipariş tutarı (%) = %, toplam limit = %.',
+                v_mevcut_bakiye, COALESCE(NEW.genel_toplam, 0.00), v_yeni_bakiye, v_toplam_limit;
+        END IF;
     END IF;
 
     RETURN NEW;
@@ -594,6 +610,7 @@ CREATE FUNCTION public.fn_odeme_kapatma_kontrol() RETURNS trigger
     AS $$
 DECLARE
     v_odeme_tutar       NUMERIC(15,2);
+    v_odeme_durum       VARCHAR(20);
     v_odeyen_isletme    INT;
     v_alan_isletme      INT;
     v_fatura_toplam     NUMERIC(15,2);
@@ -603,10 +620,15 @@ DECLARE
     v_mevcut_fatura_top NUMERIC(15,2);
 BEGIN
     -- Ödeme bilgilerini al
-    SELECT tutar, odeyen_isletme_id, alan_isletme_id
-      INTO v_odeme_tutar, v_odeyen_isletme, v_alan_isletme
+    SELECT tutar, durum, odeyen_isletme_id, alan_isletme_id
+      INTO v_odeme_tutar, v_odeme_durum, v_odeyen_isletme, v_alan_isletme
       FROM Odemeler
      WHERE odeme_id = NEW.odeme_id;
+
+    -- İptal edilmiş ödeme ile kapatma yapılmasını engelle
+    IF v_odeme_durum = 'IPTAL' THEN
+        RAISE EXCEPTION 'İptal edilmiş ödeme (%) ile fatura kapatılamaz.', NEW.odeme_id;
+    END IF;
 
     -- Fatura bilgilerini al
     SELECT genel_toplam, duzenleyen_isletme_id, alici_isletme_id
@@ -621,23 +643,27 @@ BEGIN
     END IF;
 
     -- 2) Bu ödemenin mevcut kapatma toplamını bul (UPDATE ise eski satırı çıkar)
-    SELECT COALESCE(SUM(tutar), 0)
+    SELECT COALESCE(SUM(ok.tutar), 0)
       INTO v_mevcut_odeme_top
-      FROM Odeme_Kapatmalari
-     WHERE odeme_id = NEW.odeme_id
-       AND NOT (TG_OP = 'UPDATE' AND odeme_id = OLD.odeme_id AND fatura_id = OLD.fatura_id);
+      FROM Odeme_Kapatmalari ok
+      JOIN Odemeler o ON o.odeme_id = ok.odeme_id
+     WHERE ok.odeme_id = NEW.odeme_id
+       AND o.durum <> 'IPTAL'
+       AND NOT (TG_OP = 'UPDATE' AND ok.odeme_id = OLD.odeme_id AND ok.fatura_id = OLD.fatura_id);
 
     IF (v_mevcut_odeme_top + NEW.tutar) > v_odeme_tutar THEN
         RAISE EXCEPTION 'Ödeme tutarı aşıldı: Kapatma toplamı (%) ödeme tutarını (%) geçemez.',
             (v_mevcut_odeme_top + NEW.tutar), v_odeme_tutar;
     END IF;
 
-    -- 3) Bu faturanın mevcut kapatma toplamını bul (UPDATE ise eski satırı çıkar)
-    SELECT COALESCE(SUM(tutar), 0)
+    -- 3) Bu faturanın mevcut kapatma toplamını bul (iptal ödemeler hariç, UPDATE ise eski satırı çıkar)
+    SELECT COALESCE(SUM(ok.tutar), 0)
       INTO v_mevcut_fatura_top
-      FROM Odeme_Kapatmalari
-     WHERE fatura_id = NEW.fatura_id
-       AND NOT (TG_OP = 'UPDATE' AND odeme_id = OLD.odeme_id AND fatura_id = OLD.fatura_id);
+      FROM Odeme_Kapatmalari ok
+      JOIN Odemeler o ON o.odeme_id = ok.odeme_id
+     WHERE ok.fatura_id = NEW.fatura_id
+       AND o.durum <> 'IPTAL'
+       AND NOT (TG_OP = 'UPDATE' AND ok.odeme_id = OLD.odeme_id AND ok.fatura_id = OLD.fatura_id);
 
     IF (v_mevcut_fatura_top + NEW.tutar) > v_fatura_toplam THEN
         RAISE EXCEPTION 'Fatura tutarı aşıldı: Kapatma toplamı (%) fatura genel toplamını (%) geçemez.',
@@ -3779,6 +3805,7 @@ CREATE VIEW public.vw_cek_senet_portfoy AS
     min(vade_tarihi) AS en_yakin_vade,
     max(vade_tarihi) AS en_uzak_vade
    FROM public.cek_senetler cs
+  WHERE ((durum)::text = ANY ((ARRAY['PORTFOYDE'::character varying, 'TAHSILDE'::character varying])::text[]))
   GROUP BY alacakli_isletme_id, evrak_tipi, para_birimi_id, durum;
 
 
@@ -3841,13 +3868,18 @@ CREATE VIEW public.vw_fatura_odeme_durumu AS
             CASE
                 WHEN ((o.durum)::text = 'ONAYLANDI'::text) THEN ok.tutar
                 ELSE (0)::numeric
-            END), 0.00) >= f.genel_toplam) AND (f.genel_toplam > (0)::numeric)) THEN 'ODENDI'::text
+            END), 0.00) >= f.genel_toplam) AND (f.genel_toplam > (0)::numeric)) THEN 'KAPALI'::text
+            WHEN ((f.vade_tarihi < CURRENT_DATE) AND ((f.genel_toplam - COALESCE(sum(
+            CASE
+                WHEN ((o.durum)::text = 'ONAYLANDI'::text) THEN ok.tutar
+                ELSE (0)::numeric
+            END), 0.00)) > (0)::numeric)) THEN 'GECIKTI'::text
             WHEN (COALESCE(sum(
             CASE
                 WHEN ((o.durum)::text = 'ONAYLANDI'::text) THEN ok.tutar
                 ELSE (0)::numeric
             END), 0.00) > (0)::numeric) THEN 'KISMI'::text
-            ELSE 'ODENMEDI'::text
+            ELSE 'ACIK'::text
         END AS odeme_durumu
    FROM ((public.faturalar f
      LEFT JOIN public.odeme_kapatmalari ok ON ((ok.fatura_id = f.fatura_id)))
@@ -4426,11 +4458,12 @@ COPY public.birimler (birim_id, kod, ad, unece_kodu, kesirli_mi) FROM stdin;
 --
 
 COPY public.cari_hareketler (cari_hareket_id, alacakli_isletme_id, borclu_isletme_id, fatura_id, odeme_id, ters_kayit_mi, para_birimi_id, borc_tutari, alacak_tutari, kur_degeri, vade_tarihi, islem_tarihi) FROM stdin;
-1	1	2	1	\N	f	1	4650.00	0.00	1.0000	2027-02-22	2026-12-26 02:50:45.848782+03
-2	2	1	\N	1	f	1	0.00	7000.00	1.0000	\N	2026-12-26 02:50:45.854701+03
-3	2	1	\N	2	f	1	0.00	15000.00	1.0000	\N	2026-12-26 02:50:45.854701+03
-4	1	2	\N	\N	f	1	25000.00	0.00	1.0000	2027-01-31	2026-12-26 02:50:45.85859+03
-5	2	1	\N	\N	f	1	0.00	10000.00	1.0000	2027-02-15	2026-12-26 02:50:45.85859+03
+1	1	2	1	\N	f	1	4650.00	0.00	1.0000	2027-02-22	2026-12-27 18:39:01.105689+03
+2	2	1	\N	1	f	1	0.00	7000.00	1.0000	\N	2026-12-27 18:39:01.115381+03
+3	2	1	\N	2	f	1	0.00	15000.00	1.0000	\N	2026-12-27 18:39:01.115381+03
+4	1	2	\N	\N	f	1	25000.00	0.00	1.0000	2027-01-31	2026-12-27 18:39:01.120179+03
+5	2	1	\N	\N	f	1	0.00	10000.00	1.0000	2027-02-15	2026-12-27 18:39:01.120179+03
+6	1	2	\N	4	f	1	0.00	5000.00	1.0000	\N	2026-12-27 18:39:01.120624+03
 \.
 
 
@@ -4649,8 +4682,8 @@ COPY public.kategoriler (kategori_id, ust_kategori_id, kod, ad, lot_zorunlu_mu, 
 --
 
 COPY public.kullanici_rolleri (kullanici_id, rol_id, atayan_id, atanma_tarihi) FROM stdin;
-1	1	\N	2026-12-26 02:50:45.780166+03
-2	3	1	2026-12-26 02:50:45.780166+03
+1	1	\N	2026-12-27 18:39:01.022677+03
+2	3	1	2026-12-27 18:39:01.022677+03
 \.
 
 
@@ -4659,8 +4692,8 @@ COPY public.kullanici_rolleri (kullanici_id, rol_id, atayan_id, atanma_tarihi) F
 --
 
 COPY public.kullanicilar (kullanici_id, isletme_id, kullanici_adi, email, sifre_hash, ad, soyad, aktif_mi, son_giris) FROM stdin;
-1	1	zekeriya.admin	zekeriya@anadolutedarik.com	$2a$12$zp/IPzenRf4f9nBMUWmdKuySI5FwN9Dl.yoW3GV9r..A6Ba4gQXKy	Zekeriya	Tunga	t	\N
-2	2	marmara.satinalma	satinalma@marmarasaglik.com	$2a$12$4grUyDKPlZUOFKcvyLNo3eJ.oVrTm4eLa4OYKtB9PwlkLrg.7VVbm	Mehmet	Aydın	t	\N
+1	1	zekeriya.admin	zekeriya@anadolutedarik.com	$2a$12$uoerj6TqGuIh4D7iw5rb8OglscOKsVpGYDMxGUyEHfIzjvyTQA.rC	Zekeriya	Tunga	t	\N
+2	2	marmara.satinalma	satinalma@marmarasaglik.com	$2a$12$l0qZ.OeNdrW5oc0xMgh1y.sCue6Z.9D5rTtDAdRkx.RuOg59B9.wG	Mehmet	Aydın	t	\N
 \.
 
 
@@ -4689,6 +4722,8 @@ COPY public.musteri_ozel_fiyatlar (ozel_fiyat_id, satici_isletme_id, alici_islet
 --
 
 COPY public.odeme_kapatmalari (odeme_id, fatura_id, tutar) FROM stdin;
+4	1	4650.00
+4	2	350.00
 \.
 
 
@@ -4715,6 +4750,7 @@ COPY public.odemeler (odeme_id, odeme_no, odeyen_isletme_id, alan_isletme_id, yo
 1	ODM-2027-0001	1	2	1	1	1.0000	7000.00	2027-01-08	DKT-998877	\N	\N	1	\N	2	ONAYLANDI
 2	ODM-2027-0002	1	2	5	1	1.0000	15000.00	2027-01-09	\N	1	\N	\N	\N	\N	ONAYLANDI
 3	ODM-2027-0003	2	1	2	1	1.0000	500.00	2027-01-10	\N	\N	\N	\N	1	\N	IPTAL
+4	ODM-2027-0004	2	1	1	1	1.0000	5000.00	2027-01-20	\N	\N	\N	\N	\N	\N	ONAYLANDI
 \.
 
 
@@ -4782,9 +4818,9 @@ COPY public.siparis_detaylari (siparis_detay_id, siparis_id, varyant_id, birim_i
 --
 
 COPY public.siparis_durum_tarihcesi (tarihce_id, siparis_id, eski_durum_id, yeni_durum_id, kullanici_id, degisim_tarihi) FROM stdin;
-1	1	\N	1	2	2026-12-26 02:50:45.827986+03
-2	1	1	2	2	2026-12-26 02:50:45.827986+03
-3	1	2	3	1	2026-12-26 02:50:45.827986+03
+1	1	\N	1	2	2026-12-27 18:39:01.079088+03
+2	1	1	2	2	2026-12-27 18:39:01.079088+03
+3	1	2	3	1	2026-12-27 18:39:01.079088+03
 \.
 
 
@@ -4808,8 +4844,8 @@ COPY public.siparis_durumlari (durum_id, kod, ad, sira_no, stok_rezerve_eder_mi,
 --
 
 COPY public.siparisler (siparis_id, siparis_no, alici_isletme_id, satici_isletme_id, teklif_id, teslimat_adres_id, fatura_adres_id, durum_id, para_birimi_id, kur_degeri, siparis_tarihi, genel_toplam, olusturan_id) FROM stdin;
-1	SIP-2027-0001	2	1	2	3	3	3	1	1.0000	2026-12-26 02:50:45.822321+03	6840.00	2
-2	SIP-2027-0002	2	1	\N	3	3	1	1	1.0000	2026-12-26 02:50:45.822321+03	13800.00	2
+1	SIP-2027-0001	2	1	2	3	3	3	1	1.0000	2026-12-27 18:39:01.069683+03	6840.00	2
+2	SIP-2027-0002	2	1	\N	3	3	1	1	1.0000	2026-12-27 18:39:01.069683+03	13800.00	2
 \.
 
 
@@ -4818,16 +4854,16 @@ COPY public.siparisler (siparis_id, siparis_no, alici_isletme_id, satici_isletme
 --
 
 COPY public.sistem_loglari (log_id, kullanici_id, tablo_adi, kayit_id, islem, eski_veri, yeni_veri, islem_tarihi) FROM stdin;
-1	\N	siparisler	1	UPDATE	{"durum_id": 3, "teklif_id": 2, "kur_degeri": 1.0000, "siparis_id": 1, "siparis_no": "SIP-2027-0001", "genel_toplam": 6840.00, "olusturan_id": 2, "para_birimi_id": 1, "siparis_tarihi": "2026-12-26T02:50:45.822321+03:00", "fatura_adres_id": 3, "alici_isletme_id": 2, "satici_isletme_id": 1, "teslimat_adres_id": 3}	{"durum_id": 3, "teklif_id": 2, "kur_degeri": 1.0000, "siparis_id": 1, "siparis_no": "SIP-2027-0001", "genel_toplam": 6840.00, "olusturan_id": 2, "para_birimi_id": 1, "siparis_tarihi": "2026-12-26T02:50:45.822321+03:00", "fatura_adres_id": 3, "alici_isletme_id": 2, "satici_isletme_id": 1, "teslimat_adres_id": 3}	2026-12-26 02:50:45.824996+03
-2	\N	siparisler	1	UPDATE	{"durum_id": 3, "teklif_id": 2, "kur_degeri": 1.0000, "siparis_id": 1, "siparis_no": "SIP-2027-0001", "genel_toplam": 6840.00, "olusturan_id": 2, "para_birimi_id": 1, "siparis_tarihi": "2026-12-26T02:50:45.822321+03:00", "fatura_adres_id": 3, "alici_isletme_id": 2, "satici_isletme_id": 1, "teslimat_adres_id": 3}	{"durum_id": 3, "teklif_id": 2, "kur_degeri": 1.0000, "siparis_id": 1, "siparis_no": "SIP-2027-0001", "genel_toplam": 6840.00, "olusturan_id": 2, "para_birimi_id": 1, "siparis_tarihi": "2026-12-26T02:50:45.822321+03:00", "fatura_adres_id": 3, "alici_isletme_id": 2, "satici_isletme_id": 1, "teslimat_adres_id": 3}	2026-12-26 02:50:45.824996+03
-3	\N	siparisler	2	UPDATE	{"durum_id": 1, "teklif_id": null, "kur_degeri": 1.0000, "siparis_id": 2, "siparis_no": "SIP-2027-0002", "genel_toplam": 13800.00, "olusturan_id": 2, "para_birimi_id": 1, "siparis_tarihi": "2026-12-26T02:50:45.822321+03:00", "fatura_adres_id": 3, "alici_isletme_id": 2, "satici_isletme_id": 1, "teslimat_adres_id": 3}	{"durum_id": 1, "teklif_id": null, "kur_degeri": 1.0000, "siparis_id": 2, "siparis_no": "SIP-2027-0002", "genel_toplam": 13800.00, "olusturan_id": 2, "para_birimi_id": 1, "siparis_tarihi": "2026-12-26T02:50:45.822321+03:00", "fatura_adres_id": 3, "alici_isletme_id": 2, "satici_isletme_id": 1, "teslimat_adres_id": 3}	2026-12-26 02:50:45.824996+03
-4	1	faturalar	1	UPDATE	{"ettn": "550e8400-e29b-41d4-a716-446655440001", "durum": "TASLAK", "senaryo": "TICARI", "fatura_id": 1, "fatura_no": "FTR2026000001", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-22", "genel_toplam": 0.00, "kesim_tarihi": "2027-01-22", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	{"ettn": "550e8400-e29b-41d4-a716-446655440001", "durum": "TASLAK", "senaryo": "TICARI", "fatura_id": 1, "fatura_no": "FTR2026000001", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-22", "genel_toplam": 4650.00, "kesim_tarihi": "2027-01-22", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	2026-12-26 02:50:45.846557+03
-5	1	faturalar	1	UPDATE	{"ettn": "550e8400-e29b-41d4-a716-446655440001", "durum": "TASLAK", "senaryo": "TICARI", "fatura_id": 1, "fatura_no": "FTR2026000001", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-22", "genel_toplam": 4650.00, "kesim_tarihi": "2027-01-22", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	{"ettn": "550e8400-e29b-41d4-a716-446655440001", "durum": "TASLAK", "senaryo": "TICARI", "fatura_id": 1, "fatura_no": "FTR2026000001", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-22", "genel_toplam": 4650.00, "kesim_tarihi": "2027-01-22", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	2026-12-26 02:50:45.846557+03
-6	1	faturalar	2	UPDATE	{"ettn": null, "durum": "TASLAK", "senaryo": "TEMEL", "fatura_id": 2, "fatura_no": "FTR2026000002", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-25", "genel_toplam": 0.00, "kesim_tarihi": "2027-01-25", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	{"ettn": null, "durum": "TASLAK", "senaryo": "TEMEL", "fatura_id": 2, "fatura_no": "FTR2026000002", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-25", "genel_toplam": 960.00, "kesim_tarihi": "2027-01-25", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	2026-12-26 02:50:45.846557+03
-7	1	faturalar	1	UPDATE	{"ettn": "550e8400-e29b-41d4-a716-446655440001", "durum": "TASLAK", "senaryo": "TICARI", "fatura_id": 1, "fatura_no": "FTR2026000001", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-22", "genel_toplam": 4650.00, "kesim_tarihi": "2027-01-22", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	{"ettn": "550e8400-e29b-41d4-a716-446655440001", "durum": "ONAYLANDI", "senaryo": "TICARI", "fatura_id": 1, "fatura_no": "FTR2026000001", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-22", "genel_toplam": 4650.00, "kesim_tarihi": "2027-01-22", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	2026-12-26 02:50:45.848782+03
-8	1	Isletmeler	1	INSERT	\N	{"unvan": "Anadolu Medikal ve Endüstriyel Tedarik Ticaret A.Ş.", "aktif_mi": true, "vergi_no": "1234567890"}	2026-12-26 02:50:45.859187+03
-9	1	Depolar	1	UPDATE	{"kod": "DEP-MRK-01", "max_sicaklik_c": 25.00, "min_sicaklik_c": 15.00}	{"kod": "DEP-MRK-01", "max_sicaklik_c": 24.00, "min_sicaklik_c": 16.00}	2026-12-26 02:50:45.859187+03
-10	\N	Musteri_Ozel_Fiyatlar	1	DELETE	{"ozel_fiyat": 13.50, "alici_isletme_id": 2}	\N	2026-12-26 02:50:45.859187+03
+1	\N	siparisler	1	UPDATE	{"durum_id": 3, "teklif_id": 2, "kur_degeri": 1.0000, "siparis_id": 1, "siparis_no": "SIP-2027-0001", "genel_toplam": 6840.00, "olusturan_id": 2, "para_birimi_id": 1, "siparis_tarihi": "2026-12-27T18:39:01.069683+03:00", "fatura_adres_id": 3, "alici_isletme_id": 2, "satici_isletme_id": 1, "teslimat_adres_id": 3}	{"durum_id": 3, "teklif_id": 2, "kur_degeri": 1.0000, "siparis_id": 1, "siparis_no": "SIP-2027-0001", "genel_toplam": 6840.00, "olusturan_id": 2, "para_birimi_id": 1, "siparis_tarihi": "2026-12-27T18:39:01.069683+03:00", "fatura_adres_id": 3, "alici_isletme_id": 2, "satici_isletme_id": 1, "teslimat_adres_id": 3}	2026-12-27 18:39:01.072791+03
+2	\N	siparisler	1	UPDATE	{"durum_id": 3, "teklif_id": 2, "kur_degeri": 1.0000, "siparis_id": 1, "siparis_no": "SIP-2027-0001", "genel_toplam": 6840.00, "olusturan_id": 2, "para_birimi_id": 1, "siparis_tarihi": "2026-12-27T18:39:01.069683+03:00", "fatura_adres_id": 3, "alici_isletme_id": 2, "satici_isletme_id": 1, "teslimat_adres_id": 3}	{"durum_id": 3, "teklif_id": 2, "kur_degeri": 1.0000, "siparis_id": 1, "siparis_no": "SIP-2027-0001", "genel_toplam": 6840.00, "olusturan_id": 2, "para_birimi_id": 1, "siparis_tarihi": "2026-12-27T18:39:01.069683+03:00", "fatura_adres_id": 3, "alici_isletme_id": 2, "satici_isletme_id": 1, "teslimat_adres_id": 3}	2026-12-27 18:39:01.072791+03
+3	\N	siparisler	2	UPDATE	{"durum_id": 1, "teklif_id": null, "kur_degeri": 1.0000, "siparis_id": 2, "siparis_no": "SIP-2027-0002", "genel_toplam": 13800.00, "olusturan_id": 2, "para_birimi_id": 1, "siparis_tarihi": "2026-12-27T18:39:01.069683+03:00", "fatura_adres_id": 3, "alici_isletme_id": 2, "satici_isletme_id": 1, "teslimat_adres_id": 3}	{"durum_id": 1, "teklif_id": null, "kur_degeri": 1.0000, "siparis_id": 2, "siparis_no": "SIP-2027-0002", "genel_toplam": 13800.00, "olusturan_id": 2, "para_birimi_id": 1, "siparis_tarihi": "2026-12-27T18:39:01.069683+03:00", "fatura_adres_id": 3, "alici_isletme_id": 2, "satici_isletme_id": 1, "teslimat_adres_id": 3}	2026-12-27 18:39:01.072791+03
+4	1	faturalar	1	UPDATE	{"ettn": "550e8400-e29b-41d4-a716-446655440001", "durum": "TASLAK", "senaryo": "TICARI", "fatura_id": 1, "fatura_no": "FTR2026000001", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-22", "genel_toplam": 0.00, "kesim_tarihi": "2027-01-22", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	{"ettn": "550e8400-e29b-41d4-a716-446655440001", "durum": "TASLAK", "senaryo": "TICARI", "fatura_id": 1, "fatura_no": "FTR2026000001", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-22", "genel_toplam": 4650.00, "kesim_tarihi": "2027-01-22", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	2026-12-27 18:39:01.103326+03
+5	1	faturalar	1	UPDATE	{"ettn": "550e8400-e29b-41d4-a716-446655440001", "durum": "TASLAK", "senaryo": "TICARI", "fatura_id": 1, "fatura_no": "FTR2026000001", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-22", "genel_toplam": 4650.00, "kesim_tarihi": "2027-01-22", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	{"ettn": "550e8400-e29b-41d4-a716-446655440001", "durum": "TASLAK", "senaryo": "TICARI", "fatura_id": 1, "fatura_no": "FTR2026000001", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-22", "genel_toplam": 4650.00, "kesim_tarihi": "2027-01-22", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	2026-12-27 18:39:01.103326+03
+6	1	faturalar	2	UPDATE	{"ettn": null, "durum": "TASLAK", "senaryo": "TEMEL", "fatura_id": 2, "fatura_no": "FTR2026000002", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-25", "genel_toplam": 0.00, "kesim_tarihi": "2027-01-25", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	{"ettn": null, "durum": "TASLAK", "senaryo": "TEMEL", "fatura_id": 2, "fatura_no": "FTR2026000002", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-25", "genel_toplam": 960.00, "kesim_tarihi": "2027-01-25", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	2026-12-27 18:39:01.103326+03
+7	1	faturalar	1	UPDATE	{"ettn": "550e8400-e29b-41d4-a716-446655440001", "durum": "TASLAK", "senaryo": "TICARI", "fatura_id": 1, "fatura_no": "FTR2026000001", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-22", "genel_toplam": 4650.00, "kesim_tarihi": "2027-01-22", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	{"ettn": "550e8400-e29b-41d4-a716-446655440001", "durum": "ONAYLANDI", "senaryo": "TICARI", "fatura_id": 1, "fatura_no": "FTR2026000001", "kur_degeri": 1.0000, "fatura_tipi": "SATIS", "vade_tarihi": "2027-02-22", "genel_toplam": 4650.00, "kesim_tarihi": "2027-01-22", "para_birimi_id": 1, "fatura_adres_id": 3, "alici_isletme_id": 2, "duzenleyen_isletme_id": 1}	2026-12-27 18:39:01.105689+03
+8	1	Isletmeler	1	INSERT	\N	{"unvan": "Anadolu Medikal ve Endüstriyel Tedarik Ticaret A.Ş.", "aktif_mi": true, "vergi_no": "1234567890"}	2026-12-27 18:39:01.124918+03
+9	1	Depolar	1	UPDATE	{"kod": "DEP-MRK-01", "max_sicaklik_c": 25.00, "min_sicaklik_c": 15.00}	{"kod": "DEP-MRK-01", "max_sicaklik_c": 24.00, "min_sicaklik_c": 16.00}	2026-12-27 18:39:01.124918+03
+10	\N	Musteri_Ozel_Fiyatlar	1	DELETE	{"ozel_fiyat": 13.50, "alici_isletme_id": 2}	\N	2026-12-27 18:39:01.124918+03
 \.
 
 
@@ -4851,11 +4887,11 @@ COPY public.stok_hareketleri (hareket_id, hareket_tipi_id, varyant_id, lokasyon_
 1	7	1	2	1	1700.000	9.8000	\N	\N	1	1	2027-01-02 09:30:00+03
 2	7	4	3	\N	40.000	120.0000	\N	\N	2	1	2027-01-02 09:35:00+03
 3	7	2	5	2	800.000	9.8000	\N	\N	3	1	2027-01-02 10:30:00+03
-4	2	1	2	1	500.000	\N	1	\N	\N	1	2026-12-26 02:50:45.833115+03
-5	2	1	2	1	50.000	\N	2	\N	\N	1	2026-12-26 02:50:45.833115+03
-6	8	2	5	2	5.000	\N	\N	\N	4	1	2026-12-26 02:50:45.842017+03
-7	5	2	5	2	200.000	\N	\N	2	\N	1	2026-12-26 02:50:45.842017+03
-8	6	2	3	2	195.000	\N	\N	2	\N	1	2026-12-26 02:50:45.842017+03
+4	2	1	2	1	500.000	\N	1	\N	\N	1	2026-12-27 18:39:01.085001+03
+5	2	1	2	1	50.000	\N	2	\N	\N	1	2026-12-27 18:39:01.085001+03
+6	8	2	5	2	5.000	\N	\N	\N	4	1	2026-12-27 18:39:01.098231+03
+7	5	2	5	2	200.000	\N	\N	2	\N	1	2026-12-27 18:39:01.098231+03
+8	6	2	3	2	195.000	\N	\N	2	\N	1	2026-12-27 18:39:01.098231+03
 \.
 
 
@@ -4864,7 +4900,7 @@ COPY public.stok_hareketleri (hareket_id, hareket_tipi_id, varyant_id, lokasyon_
 --
 
 COPY public.stok_rezervasyonlari (rezervasyon_id, siparis_detay_id, lokasyon_id, lot_id, miktar, durum, olusturma_tarihi) FROM stdin;
-1	1	2	1	500.000	SEVK	2026-12-26 02:50:45.829051+03
+1	1	2	1	500.000	SEVK	2026-12-27 18:39:01.080274+03
 \.
 
 
@@ -5048,7 +5084,7 @@ SELECT pg_catalog.setval('public.birimler_birim_id_seq', 5, true);
 -- Name: cari_hareketler_cari_hareket_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.cari_hareketler_cari_hareket_id_seq', 5, true);
+SELECT pg_catalog.setval('public.cari_hareketler_cari_hareket_id_seq', 6, true);
 
 
 --
@@ -5209,7 +5245,7 @@ SELECT pg_catalog.setval('public.odeme_yontemleri_yontem_id_seq', 7, true);
 -- Name: odemeler_odeme_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.odemeler_odeme_id_seq', 3, true);
+SELECT pg_catalog.setval('public.odemeler_odeme_id_seq', 4, true);
 
 
 --
@@ -6342,7 +6378,7 @@ CREATE TRIGGER trg_belge_toplam AFTER INSERT OR DELETE OR UPDATE ON public.tekli
 -- Name: siparisler trg_cari_risk_kontrol; Type: TRIGGER; Schema: public; Owner: -
 --
 
-CREATE TRIGGER trg_cari_risk_kontrol BEFORE INSERT OR UPDATE OF genel_toplam, alici_isletme_id, satici_isletme_id, para_birimi_id ON public.siparisler FOR EACH ROW EXECUTE FUNCTION public.fn_cari_risk_kontrol();
+CREATE TRIGGER trg_cari_risk_kontrol BEFORE INSERT OR UPDATE OF genel_toplam, alici_isletme_id, satici_isletme_id, para_birimi_id, durum_id ON public.siparisler FOR EACH ROW EXECUTE FUNCTION public.fn_cari_risk_kontrol();
 
 
 --

@@ -125,7 +125,7 @@ UPDATE Cari_Risk_Limitleri SET acik_hesap_limiti = 20000, cek_senet_limiti = 0
 UPDATE Siparisler SET durum_id = (SELECT durum_id FROM Siparis_Durumlari WHERE kod = 'ONAYLANDI')
  WHERE siparis_no = 'SIP-2027-0002';
 \set ON_ERROR_STOP on
--- Hata: ERROR:  Cari risk limiti aşıldı: Mevcut bakiye (29650.00) + sipariş tutarı (13800.00) = 43450.00, toplam limit = 20000.00.
+-- Hata: ERROR:  Cari risk limiti aşıldı: Mevcut bakiye (24650.00) + sipariş tutarı (13800.00) = 38450.00, toplam limit = 20000.00.
 -- (Örnek verideki asıl limit 400.000 TL; R1'deki ret stok yüzündendi, burada stoğa gelmeden limit reddediyor.)
 ROLLBACK TO SAVEPOINT r2;
 
@@ -260,7 +260,7 @@ VALUES (:odeme_id, (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR202600
 SELECT bakiye FROM vw_cari_bakiye
  WHERE alacakli_isletme_id = (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '1234567890')
    AND borclu_isletme_id   = (SELECT isletme_id FROM Isletmeler WHERE vergi_no = '9876543210');
--- Beklenen: 29650.00   (demo öncesiyle aynı: +4290 borç, -4290 ödeme)
+-- Beklenen: 24650.00   (demo öncesiyle aynı: +4290 borç, -4290 ödeme)
 
 -- Stok: bakiye tablosu hareketlerin toplamıyla birebir tutar (bakiye yalnızca hareketten türer).
 SELECT b.fiziksel_miktar AS bakiye,
