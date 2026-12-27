@@ -1,8 +1,8 @@
--- =====================================================================
--- Modül   : M12/M13 Fatura ve Finans (Em-13)
+﻿-- =====================================================================
+-- Modül   : M12/M13 Fatura ve Finans (Em-13 / Yoldaş revizyonu)
 -- Dosya   : vw_fatura_odeme_durumu.sql
 -- Açıklama: Her faturanın toplamını, onaylı ödemelerle kapatılan tutarını,
---           kalan tutarını ve ödeme durumunu gösterir.
+--           kalan tutarını ve ödeme durumunu (KAPALI / KISMI / GECIKTI / ACIK / IPTAL) gösterir.
 -- =====================================================================
 
 CREATE OR REPLACE VIEW vw_fatura_odeme_durumu AS
@@ -19,13 +19,15 @@ SELECT
     f.genel_toplam,
     COALESCE(SUM(CASE WHEN o.durum = 'ONAYLANDI' THEN ok.tutar ELSE 0 END), 0.00) AS odenen_tutar,
     f.genel_toplam
-      - COALESCE(SUM(CASE WHEN o.durum = 'ONAYLANDI' THEN ok.tutar ELSE 0 END), 0.00) AS kalan_tutar,
+        - COALESCE(SUM(CASE WHEN o.durum = 'ONAYLANDI' THEN ok.tutar ELSE 0 END), 0.00) AS kalan_tutar,
     CASE
         WHEN f.durum = 'IPTAL' THEN 'IPTAL'
         WHEN COALESCE(SUM(CASE WHEN o.durum = 'ONAYLANDI' THEN ok.tutar ELSE 0 END), 0.00) >= f.genel_toplam
-             AND f.genel_toplam > 0 THEN 'ODENDI'
+             AND f.genel_toplam > 0 THEN 'KAPALI'
+        WHEN f.vade_tarihi < CURRENT_DATE
+             AND (f.genel_toplam - COALESCE(SUM(CASE WHEN o.durum = 'ONAYLANDI' THEN ok.tutar ELSE 0 END), 0.00)) > 0 THEN 'GECIKTI'
         WHEN COALESCE(SUM(CASE WHEN o.durum = 'ONAYLANDI' THEN ok.tutar ELSE 0 END), 0.00) > 0 THEN 'KISMI'
-        ELSE 'ODENMEDI'
+        ELSE 'ACIK'
     END AS odeme_durumu
 FROM Faturalar f
 LEFT JOIN Odeme_Kapatmalari ok ON ok.fatura_id = f.fatura_id
