@@ -1,4 +1,4 @@
-﻿-- =====================================================================
+-- =====================================================================
 -- Modül   : M13 Finans ve Cari (Em-11 / Yoldaş revizyonu)
 -- Dosya   : trg_odeme_kapatma_kontrol.sql
 -- Açıklama: Odeme_Kapatmalari BEFORE INSERT OR UPDATE tetikleyicisi.

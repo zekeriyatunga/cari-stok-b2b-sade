@@ -1,4 +1,4 @@
-﻿-- =====================================================================
+-- =====================================================================
 -- Modül   : M13 Finans ve Cari (Em-12 / Yoldaş revizyonu)
 -- Dosya   : trg_cari_risk_kontrol.sql
 -- Açıklama: Siparisler BEFORE INSERT OR UPDATE tetikleyicisi.

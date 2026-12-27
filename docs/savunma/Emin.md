@@ -1,4 +1,4 @@
-﻿# Emin Sağlam — Veritabanı Savunma Notu (M13 Finans ve Cari / Em-16)
+# Emin Sağlam — Veritabanı Savunma Notu (M13 Finans ve Cari / Em-16)
 
 Bu belge, `cari-stok-b2b-sade` projesi kapsamında geliştirdiğim **M13 Finans ve Cari** modülü tabloları, tetikleyicileri, görünümleri ve örnek veri/test çalışmalarının teknik özetini içerir.
 
