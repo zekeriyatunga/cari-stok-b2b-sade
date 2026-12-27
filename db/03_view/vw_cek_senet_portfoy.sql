@@ -1,4 +1,4 @@
-﻿-- =====================================================================
+-- =====================================================================
 -- Modül   : M13 Finans ve Cari (Em-13 / Yoldaş revizyonu)
 -- Dosya   : vw_cek_senet_portfoy.sql
 -- Açıklama: PORTFOYDE ve TAHSILDE durumundaki çek ve senetlerin alacaklı

@@ -57,3 +57,14 @@ jobs:
             echo "HATA: 55 tablo bekleniyordu, $COUNT bulundu!"
             exit 1
           fi
+
+      - name: Uctan uca demo (db/testler/E2E_demo.sql)
+        # Betik kural reddi anlarinda ON_ERROR_STOP'u kendisi kapatip acar; beklenmeyen bir hata isi kirmizi yapar.
+        run: psql -v ON_ERROR_STOP=1 -f db/testler/E2E_demo.sql
+
+      - name: Kisisel test dosyalari (db/testler/Kisi_konu_testleri.sql)
+        run: |
+          for f in $(ls db/testler/[A-Z][a-z]_*.sql | sort); do
+            echo "Calistiriliyor: $f"
+            psql -v ON_ERROR_STOP=1 -f "$f" > /dev/null
+          done

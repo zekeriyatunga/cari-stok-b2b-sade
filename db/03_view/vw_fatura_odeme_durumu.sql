@@ -1,4 +1,4 @@
-﻿-- =====================================================================
+-- =====================================================================
 -- Modül   : M12/M13 Fatura ve Finans (Em-13 / Yoldaş revizyonu)
 -- Dosya   : vw_fatura_odeme_durumu.sql
 -- Açıklama: Her faturanın toplamını, onaylı ödemelerle kapatılan tutarını,

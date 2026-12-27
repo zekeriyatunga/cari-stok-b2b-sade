@@ -1,8 +1,8 @@
 -- Modül M12 (Fatura, Tablo 79) Örnek Verileri
 -- Sahibi: Emin
 -- Ön koşul: db/kur.sql, M01_referans_veri.sql, M02_isletme_veri.sql yüklü olmalı
--- Not: 2 fatura (her ikisi de başlangıçta TASLAK; 80_fatura_detaylari eklenince ONAYLANDI'ya çekilecek) eklenir.
--- Not: genel_toplam girilmez; kalemler eklenince trg_belge_toplam hesaplar (FTR2026000001 = 4650.00, FTR2026000002 = 960.00).
+-- Not: 4 fatura (hepsi başlangıçta TASLAK; Fatura_Detaylari eklendikten sonra ONAYLANDI'ya çekilir) eklenir.
+-- Not: genel_toplam girilmez; kalemler eklenince trg_belge_toplam hesaplar (FTR2026000001 = 4650.00, FTR2026000002 = 960.00, FTR2026000003 = 600.00, FTR2026000004 = 480.00).
 
 INSERT INTO Faturalar (
     fatura_no, ettn, fatura_tipi, senaryo,
@@ -35,6 +35,35 @@ INSERT INTO Faturalar (
         1.0000,
         '2027-01-25',
         '2027-02-25',
+        'TASLAK'
+    ),
+    -- Em-14: ödeme kapatma demosu için iki onaylı fatura daha: FTR2026000003 kısmen kapatılır, FTR2026000004 açık kalır
+    (
+        'FTR2026000003',
+        NULL,
+        'SATIS',
+        'TEMEL',
+        1,
+        2,
+        (SELECT adres_id FROM Adresler WHERE isletme_id = 2 LIMIT 1),
+        (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'),
+        1.0000,
+        '2027-02-10',
+        '2027-03-12',
+        'TASLAK'
+    ),
+    (
+        'FTR2026000004',
+        NULL,
+        'SATIS',
+        'TEMEL',
+        1,
+        2,
+        (SELECT adres_id FROM Adresler WHERE isletme_id = 2 LIMIT 1),
+        (SELECT para_birimi_id FROM Para_Birimleri WHERE kod_iso = 'TRY'),
+        1.0000,
+        '2027-02-15',
+        '2027-03-17',
         'TASLAK'
     );
 
@@ -79,8 +108,31 @@ INSERT INTO Fatura_Detaylari (
         0.00,
         20.00,
         0.00
+    ),
+    -- FTR2026000003: Açıklamalı hizmet satırı (500 + %20 KDV = 600,00 TL)
+    (
+        (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000003'),
+        NULL,
+        'Depo düzenleme danışmanlık hizmeti',
+        1.000,
+        500.00,
+        0.00,
+        20.00,
+        0.00
+    ),
+    -- FTR2026000004: Açıklamalı hizmet satırı (400 + %20 KDV = 480,00 TL)
+    (
+        (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000004'),
+        NULL,
+        'Raf etiketleme hizmeti',
+        1.000,
+        400.00,
+        0.00,
+        20.00,
+        0.00
     );
 
--- Fatura onayı (Zk-04): FTR2026000001 onaylanır; trg_fatura_onay_cari Anadolu (alacaklı) - Marmara (borçlu)
--- arasına 4650,00 TL borç kaydı açar. FTR2026000002 TASLAK kalır, cariye yazılmaz.
-UPDATE Faturalar SET durum = 'ONAYLANDI' WHERE fatura_no = 'FTR2026000001';
+-- Fatura onayı (Zk-04): FTR2026000001, 0003 ve 0004 onaylanır; trg_fatura_onay_cari her biri için Anadolu (alacaklı) -
+-- Marmara (borçlu) arasına tek borç kaydı açar: 4650,00 + 600,00 + 480,00 TL. FTR2026000002 TASLAK kalır, cariye yazılmaz.
+-- Em-14: M13'teki ödeme FTR2026000001'i tam, FTR2026000003'ü kısmen kapatır; FTR2026000004 açık kalır.
+UPDATE Faturalar SET durum = 'ONAYLANDI' WHERE fatura_no IN ('FTR2026000001', 'FTR2026000003', 'FTR2026000004');

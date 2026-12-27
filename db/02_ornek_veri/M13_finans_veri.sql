@@ -163,7 +163,8 @@ INSERT INTO Cari_Hareketler (
 -- Em-14: Odeme kapatma ornek verisi
 -- Tek odeme (5000.00 TL) iki faturayi kapatir:
 --   FTR2026000001 (4650.00 TL) -> tam kapali (4650.00 TL)
---   FTR2026000002 ( 960.00 TL) -> kismi kapali (350.00 TL)
+--   FTR2026000003 ( 600.00 TL) -> kismi kapali (350.00 TL)
+--   FTR2026000004 ( 480.00 TL) -> acik (kapatma yok)
 -- =====================================================================
 INSERT INTO Odemeler (
     odeme_no, odeyen_isletme_id, alan_isletme_id, yontem_id,
@@ -189,7 +190,7 @@ VALUES
     ),
     (
         (SELECT odeme_id FROM Odemeler WHERE odeme_no = 'ODM-2027-0004'),
-        (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000002'),
+        (SELECT fatura_id FROM Faturalar WHERE fatura_no = 'FTR2026000003'),
         350.00
     );
 
