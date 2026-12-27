@@ -1,0 +1,59 @@
+name: Veritabani Kurulum Denetimi
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+
+jobs:
+  kurulum-testi:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: cari_stok
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: password
+      PGDATABASE: cari_stok
+
+    steps:
+      - name: Depoyu cek
+        uses: actions/checkout@v4
+
+      - name: PostgreSQL istemcisini kur
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Sema kurulumu (db/kur.sql)
+        run: psql -v ON_ERROR_STOP=1 -f db/kur.sql
+
+      - name: Ornek verileri sirayla yukle
+        run: |
+          for f in $(ls db/02_ornek_veri/*.sql | sort); do
+            echo "Yukleniyor: $f"
+            psql -v ON_ERROR_STOP=1 -f "$f"
+          done
+
+      - name: Tablo sayisini dogrula (55)
+        run: |
+          COUNT=$(psql -tAc "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';")
+          echo "Bulunan tablo sayisi: $COUNT"
+          if [ "$COUNT" -ne 55 ]; then
+            echo "HATA: 55 tablo bekleniyordu, $COUNT bulundu!"
+            exit 1
+          fi
